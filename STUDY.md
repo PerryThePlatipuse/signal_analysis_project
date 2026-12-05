@@ -1,0 +1,232 @@
+# Final ECG experiments
+
+This addendum extends the [original benchmark](RESULTS.md) and [stress test](ROBUSTNESS.md).
+The historical and final experiments label their protocols and thresholds separately.
+One decision always corresponds to one original recording, including the windowed comparisons.
+
+## Reproducibility
+
+For Heartprint and PTB-XL, vary the participant split seed (42, 43, 44) with training seed 42. For the initialization study, fix split 42 and vary the training seed (42, 43, 44). The seed-42 run is shared. CNNs trained on CPU for 20 epochs with batches of 32. In each repeat, all models use the same test queries and impostor claims. A clean validation threshold stays fixed for the strong synthetic disturbances.
+
+| Dataset | Varied | Method | Query | Top-1 | EER | FAR | FRR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| heartprint | split | pca | clean | 40.6% [40.2%, 41.2%] | 21.9% [21.2%, 22.5%] | 24.5% [21.4%, 26.3%] | 19.0% [16.4%, 22.7%] |
+| heartprint | split | cnn | clean | 52.5% [43.6%, 61.9%] | 14.4% [13.1%, 15.7%] | 14.7% [12.8%, 16.3%] | 14.7% [11.4%, 19.4%] |
+| heartprint | split | cnn-aug | clean | 56.1% [48.8%, 65.9%] | 14.1% [11.9%, 15.6%] | 14.9% [14.1%, 15.4%] | 14.5% [10.8%, 18.5%] |
+| heartprint | split | pca | drift-50 | 12.5% [8.5%, 16.4%] | 28.2% [26.9%, 30.3%] | 17.3% [11.9%, 21.6%] | 50.0% [40.2%, 59.7%] |
+| heartprint | split | cnn | drift-50 | 39.4% [32.3%, 47.2%] | 16.3% [15.3%, 17.2%] | 13.2% [12.0%, 14.2%] | 21.7% [15.9%, 25.4%] |
+| heartprint | split | cnn-aug | drift-50 | 49.5% [41.3%, 60.2%] | 14.8% [11.8%, 16.6%] | 14.3% [14.2%, 14.6%] | 15.6% [10.8%, 18.0%] |
+| heartprint | split | pca | noise-50 | 6.0% [2.8%, 11.6%] | 36.3% [33.9%, 39.2%] | 18.4% [16.0%, 22.5%] | 61.5% [59.8%, 63.1%] |
+| heartprint | split | cnn | noise-50 | 27.5% [20.4%, 35.2%] | 19.8% [17.9%, 22.6%] | 11.2% [9.6%, 12.1%] | 33.2% [26.7%, 45.5%] |
+| heartprint | split | cnn-aug | noise-50 | 40.7% [34.6%, 49.4%] | 16.1% [14.2%, 17.5%] | 13.9% [13.5%, 14.2%] | 20.5% [14.2%, 25.6%] |
+| heartprint | initialization | cnn | clean | 60.2% [56.2%, 62.5%] | 14.2% [13.1%, 15.1%] | 15.9% [15.0%, 16.4%] | 12.5% [11.4%, 13.6%] |
+| heartprint | initialization | cnn-aug | clean | 62.9% [59.1%, 65.9%] | 13.8% [11.9%, 14.8%] | 14.9% [14.1%, 15.5%] | 13.4% [10.8%, 14.8%] |
+| heartprint | initialization | cnn | drift-50 | 45.5% [41.5%, 47.7%] | 15.5% [15.3%, 15.9%] | 14.1% [13.9%, 14.3%] | 17.4% [15.9%, 19.9%] |
+| heartprint | initialization | cnn-aug | drift-50 | 55.7% [50.0%, 60.2%] | 13.6% [11.8%, 14.8%] | 14.3% [13.7%, 14.6%] | 14.0% [10.8%, 15.9%] |
+| heartprint | initialization | cnn | noise-50 | 33.5% [31.8%, 35.2%] | 18.4% [17.9%, 19.1%] | 12.6% [11.8%, 13.9%] | 27.5% [26.1%, 29.5%] |
+| heartprint | initialization | cnn-aug | noise-50 | 46.6% [43.8%, 49.4%] | 15.9% [14.2%, 17.2%] | 13.4% [12.8%, 14.2%] | 20.1% [14.2%, 23.3%] |
+| ptb-xl | split | pca | clean | 23.1% [21.8%, 23.7%] | 19.5% [19.4%, 19.8%] | 19.7% [19.3%, 20.3%] | 19.3% [19.2%, 19.4%] |
+| ptb-xl | split | cnn | clean | 31.5% [28.5%, 33.0%] | 12.9% [12.4%, 13.9%] | 14.1% [12.8%, 15.8%] | 12.2% [10.1%, 14.2%] |
+| ptb-xl | split | cnn-aug | clean | 37.2% [34.3%, 38.8%] | 12.3% [11.9%, 12.6%] | 13.3% [12.5%, 14.5%] | 11.6% [11.1%, 12.6%] |
+| ptb-xl | split | pca | drift-50 | 1.9% [1.7%, 2.3%] | 31.5% [30.3%, 32.5%] | 17.0% [15.1%, 18.6%] | 50.9% [49.6%, 53.3%] |
+| ptb-xl | split | cnn | drift-50 | 16.6% [12.6%, 18.8%] | 15.1% [14.6%, 15.7%] | 13.0% [11.8%, 15.1%] | 17.8% [14.6%, 21.8%] |
+| ptb-xl | split | cnn-aug | drift-50 | 32.1% [31.5%, 32.5%] | 12.2% [12.1%, 12.4%] | 13.2% [12.2%, 14.4%] | 11.7% [11.1%, 12.6%] |
+| ptb-xl | split | pca | noise-50 | 3.0% [2.0%, 4.2%] | 28.8% [27.6%, 29.5%] | 15.2% [14.6%, 15.6%] | 48.9% [44.9%, 51.0%] |
+| ptb-xl | split | cnn | noise-50 | 9.4% [7.2%, 12.7%] | 20.1% [18.8%, 21.4%] | 11.2% [10.6%, 12.0%] | 33.5% [29.1%, 37.6%] |
+| ptb-xl | split | cnn-aug | noise-50 | 22.5% [22.2%, 23.1%] | 14.5% [14.0%, 15.1%] | 11.6% [10.9%, 12.5%] | 18.2% [14.4%, 21.4%] |
+| ptb-xl | initialization | cnn | clean | 34.5% [32.2%, 38.3%] | 11.8% [11.5%, 12.4%] | 14.1% [12.1%, 15.8%] | 10.1% [9.2%, 11.1%] |
+| ptb-xl | initialization | cnn-aug | clean | 34.7% [33.1%, 36.6%] | 12.6% [12.4%, 12.7%] | 14.2% [13.8%, 14.5%] | 10.9% [9.7%, 11.8%] |
+| ptb-xl | initialization | cnn | drift-50 | 19.4% [18.5%, 19.9%] | 13.8% [13.2%, 14.6%] | 13.5% [12.6%, 15.1%] | 14.7% [14.2%, 15.3%] |
+| ptb-xl | initialization | cnn-aug | drift-50 | 30.2% [27.7%, 31.5%] | 12.5% [12.1%, 13.0%] | 14.2% [13.3%, 15.0%] | 11.1% [10.7%, 11.6%] |
+| ptb-xl | initialization | cnn | noise-50 | 12.5% [11.3%, 13.5%] | 19.4% [17.5%, 20.6%] | 11.0% [9.7%, 12.0%] | 29.8% [24.3%, 35.9%] |
+| ptb-xl | initialization | cnn-aug | noise-50 | 22.6% [21.8%, 23.1%] | 14.5% [14.0%, 15.5%] | 12.4% [12.0%, 12.7%] | 16.5% [14.4%, 18.4%] |
+
+Rates are mean [minimum, maximum] across three runs. Paired top-1 change is in percentage points.
+
+| Dataset | Varied | Query | Mean change | Range |
+| --- | --- | --- | --- | --- |
+| heartprint | split | clean | +3.6 | +1.6 to +5.2 |
+| heartprint | split | drift-50 | +10.0 | +8.1 to +13.1 |
+| heartprint | split | noise-50 | +13.2 | +11.1 to +14.2 |
+| heartprint | initialization | clean | +2.7 | +1.1 to +4.0 |
+| heartprint | initialization | drift-50 | +10.2 | +8.5 to +13.1 |
+| heartprint | initialization | noise-50 | +13.1 | +11.9 to +14.2 |
+| ptb-xl | split | clean | +5.8 | +1.4 to +10.4 |
+| ptb-xl | split | drift-50 | +15.4 | +13.0 to +20.0 |
+| ptb-xl | split | noise-50 | +13.1 | +10.4 to +15.1 |
+| ptb-xl | initialization | clean | +0.2 | -5.2 to +4.3 |
+| ptb-xl | initialization | drift-50 | +10.9 | +7.8 to +13.0 |
+| ptb-xl | initialization | noise-50 | +10.2 | +9.5 to +10.6 |
+
+Every paired strong-noise comparison improved top-1 after augmentation. On clean PTB-XL, changing the initialization gave effects between −5.2 and +4.3 percentage points. The ranges above describe the observed runs.
+
+## Operating point and session errors
+
+Set the 1:1 threshold using all genuine and impostor scores on clean validation at a target FAR of 1%. The test results use the same rule with the frozen threshold. EER summarizes the score ranking across thresholds.
+
+| Dataset | Method | Gallery | Queries | Test impostor pairs | EER | Test FAR | Test FRR |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Heartprint | PCA | 39 | 176 | 6,688 | 22.2% | 0.24% | 79.5% |
+| Heartprint | CNN | 39 | 176 | 6,688 | 13.6% | 0.67% | 64.2% |
+| PTB-XL | PCA | 408 | 577 | 234,839 | 19.9% | 1.23% | 58.9% |
+| PTB-XL | CNN | 408 | 577 | 234,839 | 13.2% | 1.17% | 47.8% |
+
+In Heartprint known, 109 people have S1 enrollment, a spare S1 recording, and S2 and S3. Compare thresholds calibrated on 109 spare S1 records versus 284 S2 records. Test on the same 464 S3 records and the same gallery. Calibrating on S2 changed CNN FAR from 23.1% to 27.2% and FRR from 36.0% to 31.5%. For PCA the changes were 10.4% to 19.9% FAR and 40.1% to 27.8% FRR. Both thresholds use the validation point nearest equal errors. The analogous PTB-XL cohort had four people and nine test records, too few for an operational conclusion.
+
+| Query group, unseen | People | Queries | PCA top-1 | CNN top-1 |
+| --- | ---: | ---: | ---: | ---: |
+| Heartprint S2 | 39 | 87 | 47.1% | 64.4% |
+| Heartprint S3 | 22 | 89 | 33.7% | 52.8% |
+| Heartprint S2, matched | 22 | 53 | 49.1% | 69.8% |
+| Heartprint S3, matched | 22 | 89 | 33.7% | 52.8% |
+| PTB-XL 1-30 days | 245 | 347 | 22.5% | 29.7% |
+| PTB-XL 31-365 days | 147 | 170 | 27.1% | 39.4% |
+| PTB-XL >365 days | 55 | 60 | 21.7% | 26.7% |
+
+S3 combines both release folders after removing exact duplicates. The matched S2/S3 comparison keeps the same gallery and only the 22 people with both kinds of query. For PTB-XL, bins refer to days since first enrollment. A participant can appear in more than one bin. Recording context and cohort composition vary with elapsed time.
+
+To match known and unseen, keep the same Heartprint gallery and 176 queries. Train both variants on 119 people with one record per person. Keep 80 training people fixed and replace 39 training identities with the enrolled identities for the known arm. Enrollment uses the same one record per identity in both arms. PCA reached 34.1% top-1 in both arms. CNN reached 13.1% unseen and 11.9% known in this scarce-data comparison.
+
+### Waveform distance on matched ten-person galleries
+
+| Heartprint gallery seed | Queries | PCA top-1 | CNN top-1 | Correlation top-1 | DTW top-1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 42 | 38 | 44.7% | 84.2% | 13.2% | 28.9% |
+| 43 | 47 | 53.2% | 83.0% | 8.5% | 38.3% |
+| 44 | 52 | 76.9% | 84.6% | 38.5% | 53.8% |
+
+Within each seed, all methods score the same test records and claims. DTW keeps the original band and recurrence. Its vectorized row calculation took 19–39 s per evaluation including validation on this host.
+
+## Representations and course methods
+
+All comparisons below use the Heartprint unseen gallery with 39 people and 176 queries. Feature scaling and PCA use training records. The windowed CNN keeps the weights fixed and aggregates normalized window vectors up to one vector per recording. Local manifests retain the parent ID, role and sample bounds.
+
+| Representation | Top-1 | All-pair EER |
+| --- | --- | --- |
+| Original PCA | 40.3% | 22.2% |
+| PCA without explicit RR | 43.2% | 22.1% |
+| RR only | 7.4% | 40.3% |
+| Welch band energies | 47.2% | 19.9% |
+| Welch + DCT | 38.6% | 22.9% |
+| Haar wavelet energies | 13.1% | 31.2% |
+| Whole waveform, frozen CNN | 58.5% | 13.6% |
+| Fixed 2 s windows, 1 s hop | 64.2% | 13.1% |
+| R-centered windows, frozen CNN | 58.5% | 18.2% |
+| Raw 1D CNN retrained on CPU | 61.9% | 13.3% |
+| Morlet scalogram + 2D CNN | 46.6% | 16.5% |
+
+The RR control uses median and standard deviation of valid RR intervals plus a missingness flag. Other features can still encode rhythm. On 12 ECG-ID recordings, 103 of 120 supplied R locations matched within 50 ms, with 2 ms median absolute error among matches. The public annotations cover a subset of beats and come from an unaudited detector, so this check cannot estimate precision. The 2D and raw 1D CNNs use the same training split, seed, batch size and epoch count. Their capacity and input representation differ.
+
+### Angular margin and contrastive pretraining
+
+Lectures 21–22 compare linear cross-entropy, cosine cross-entropy and AAM with the same waveform CNN and split. AAM uses scale 30 and angular margin 0.2 rad. The table gives means across training seeds 42–44 and scores all impostor pairs.
+
+| Objective | Top-1 | EER | FAR | FRR |
+| --- | --- | --- | --- | --- |
+| Linear CE | 60.2% | 14.6% | 16.4% | 12.5% |
+| Cosine CE | 66.3% | 12.0% | 12.5% | 11.7% |
+| AAM | 73.7% | 11.3% | 11.3% | 11.2% |
+
+For lectures 23–24, pretrain using two independently perturbed views of each training recording. The other recordings in the batch supply negatives. Identity labels enter only in fine-tuning. The 20-epoch supervised baseline uses all 842 labeled records. Each fine-tuning run uses five epochs. The low-label arms use the same 119 records, one per training identity.
+
+| Encoder | Top-1 | EER |
+| --- | --- | --- |
+| ce | 61.9% | 13.3% |
+| ssl frozen | 42.6% | 20.5% |
+| ssl tune | 35.2% | 18.2% |
+| ce one label | 22.7% | 31.4% |
+| ssl one label | 35.2% | 23.3% |
+
+## Synthetic and recorded interference
+
+At 50% RMS, compare perturbing the median-centered raw signal before filtering with perturbing the standardized signal after filtering. Inputs use the same realization per record. The reference amplitude is the RMS at the injection point, so noise placement and effective strength at the model input both vary. Clean enrollments and thresholds are fixed.
+
+| Heartprint CNN query | Top-1, before filtering | Top-1, after filtering |
+| --- | ---: | ---: |
+| Drift | 59.1% | 42.6% |
+| Band-limited noise | 28.4% | 36.4% |
+
+The Heartprint study also stratifies by the fraction of raw signal RMS removed by the band-pass. PTB-XL supplies acquisition flags for baseline drift, static noise, burst noise, and electrode problems. An absent flag indicates missing evidence of those artifacts. The natural groups differ in cohort and recording conditions, so the comparison is descriptive.
+
+| PTB-XL query group | People | Queries | CNN top-1 | EER |
+| --- | --- | --- | --- | --- |
+| has noise annotation | 134 | 156 | 36.5% | 14.1% |
+| no noise annotation | 324 | 421 | 30.6% | 12.9% |
+
+Add shift, gain or dropout individually to the original CNN augmentation. Apply gain after normalization and hold test perturbations fixed across models. Response varies across arms in this single-seed pilot.
+
+| Training augmentation | Clean top-1 | Shift test | Gain test | Dropout test | Clean EER |
+| --- | --- | --- | --- | --- | --- |
+| original augmentation | 65.9% | 69.3% | 65.9% | 63.6% | 11.9% |
+| plus shift | 68.2% | 68.2% | 67.6% | 67.6% | 12.5% |
+| plus gain | 67.0% | 65.9% | 67.6% | 64.8% | 12.4% |
+| plus dropout | 64.8% | 65.9% | 64.2% | 63.1% | 13.1% |
+
+## Transfer across acquisition settings
+
+Freeze the source representation. In each target, build templates from the target enrollment recordings and score later sessions. Choose thresholds from source validation and target validation independently at a target FAR of 1% and compare both on the same target test queries. In the lead comparison, enrollment uses Lead I and validation and test queries use Lead II.
+
+| Transfer | Model | Top-1 | EER | Source FAR | Source FRR | Target FAR | Target FRR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Heartprint to PTB-XL | pca | 26.7% | 20.7% | 2.1% | 55.8% | 1.4% | 60.7% |
+| Heartprint to PTB-XL | cnn | 25.0% | 18.7% | 2.1% | 57.9% | 0.8% | 70.2% |
+| PTB-XL to Heartprint | pca | 39.8% | 28.6% | 6.8% | 48.9% | 0.3% | 82.4% |
+| PTB-XL to Heartprint | cnn | 61.4% | 14.5% | 3.8% | 35.8% | 0.5% | 61.4% |
+| PTB-XL Lead I to II | pca | 3.3% | 35.0% | 0.9% | 91.7% | 1.1% | 91.0% |
+| PTB-XL Lead I to II | cnn | 2.3% | 37.4% | 1.0% | 94.1% | 1.1% | 94.1% |
+
+## Reproduce the final study
+
+Prepare data and seed-42 splits using [README.md](README.md). Run baseline known and unseen fits for Heartprint and PTB-XL and augmented unseen fits for both, placing them in the reference directories documented in [RESULTS.md](RESULTS.md) and [ROBUSTNESS.md](ROBUSTNESS.md).
+
+```bash
+study=runs/final
+mkdir -p "$study"/{features,learning,transfer,dtw}
+for ds in heartprint ptb-xl; do
+  for seed in 42 43 44; do
+    train_seeds=(42)
+    if [ "$seed" = 42 ]; then train_seeds=(42 43 44); fi
+    python -m ecg.study_repeats "data/prepared/$ds" --out "$study/repeats/$ds" \
+      --split-seed "$seed" --train-seeds "${train_seeds[@]}" --device cpu --epochs 20
+  done
+  python -m ecg.study_metrics "data/prepared/$ds" "runs/benchmark/$ds" > "$study/$ds-audit.json"
+done
+for seed in 42 43 44; do
+  python -m ecg.study_learning data/prepared/heartprint loss --seed "$seed" --out "$study/learning/loss-$seed.json"
+done
+python -m ecg.study_summary "$study"
+```
+
+In each repeat directory, the split seed, training IDs and training seed are in the manifests and model metadata. Counts and per-run metrics are in the study summary. Its provenance file records SHA-256 fingerprints of the code, prepared inputs and repeat metadata as well as Python and library versions.
+
+```bash
+hp=data/prepared/heartprint
+ptb=data/prepared/ptb-xl
+hp_ref=runs/benchmark/heartprint/unseen
+ptb_ref=runs/benchmark/ptb-xl/unseen
+python -m ecg.study_features "$hp" --cnn-run "$hp_ref/cnn" --out "$study/features"
+python -m ecg.study_matched "$hp" > "$study/heartprint-matched.json"
+python -m ecg.study_noise "$hp" data/raw/heartprint "$hp_ref" runs/robustness/heartprint/cnn-aug \
+  > "$study/heartprint-noise-placement.json"
+python -m ecg.study_noise "$ptb" data/raw/ptb-xl "$ptb_ref" runs/robustness/ptb-xl/cnn-aug \
+  > "$study/ptb-xl-annotated-noise.json"
+for mode in ssl augment; do
+  python -m ecg.study_learning "$hp" "$mode" --out "$study/learning/$mode.json"
+done
+python -m ecg.study_scalogram "$hp" "$study/repeats/heartprint/split-42/train-42/cnn" \
+  --out "$study/learning/cwt.json"
+python -m ecg.study_transfer "$hp" "$hp_ref" "$ptb" > "$study/transfer/heartprint-to-ptb-xl.json"
+python -m ecg.study_transfer "$ptb" "$ptb_ref" "$hp" > "$study/transfer/ptb-xl-to-heartprint.json"
+python -m ecg.study_transfer "$ptb" "$ptb_ref" "$ptb" --ptb-xl-raw data/raw/ptb-xl \
+  > "$study/transfer/ptb-xl-to-ptb-xl.json"
+for seed in 42 43 44; do
+  for method in pca cnn correlation dtw; do
+    model=()
+    if [[ "$method" == pca || "$method" == cnn ]]; then model=(--model-run "$hp_ref/$method"); fi
+    time python -m ecg evaluate "$hp" --protocol unseen --method "$method" "${model[@]}" \
+      --out "$study/dtw/$seed/$method" --seed "$seed" --max-participants 10
+  done
+done
+```
+
+For the R-peak check, select one ECG-ID recording per person by input order. Sample 12 from the sorted paths using Python’s random.Random(42).sample. Place matching PhysioNet annotation files in a local directory with the source folder structure. Run the study_peaks module with the prepared directory and that annotation root.

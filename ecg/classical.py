@@ -40,15 +40,21 @@ def normalized_correlation(a: np.ndarray, b: np.ndarray) -> float:
 def dtw_distance(a: np.ndarray, b: np.ndarray) -> float:
     """Banded DTW at 50 Hz for an exploratory comparison of entire records."""
     a, b = resample_poly(a, 1, 5), resample_poly(b, 1, 5)
+    b = b.astype(float, copy=False)
     band = max(abs(len(a) - len(b)), round(0.10 * max(len(a), len(b))))
     previous = np.full(len(b) + 1, np.inf)
     previous[0] = 0
     for i, value in enumerate(a, 1):
+        start = max(1, i - band)
+        stop = min(len(b), i + band) + 1
+        costs = (float(value) - b[start - 1:stop - 1]) ** 2
+        cumulative = np.cumsum(costs)
+        # Enter this row from above or diagonally, then move right within it.
+        entry = np.minimum(previous[start:stop], previous[start - 1:stop - 1])
         row = np.full_like(previous, np.inf)
-        for j in range(max(1, i - band), min(len(b), i + band) + 1):
-            row[j] = (value - b[j - 1]) ** 2 + min(previous[j], row[j - 1], previous[j - 1])
+        row[start:stop] = cumulative + np.minimum.accumulate(entry - np.r_[0.0, cumulative[:-1]])
         previous = row
-    return float(np.sqrt(previous[-1] / (len(a) + len(b))))
+    return float(np.sqrt(np.maximum(0.0, previous[-1]) / (len(a) + len(b))))
 
 
 def features(signal: np.ndarray) -> np.ndarray:

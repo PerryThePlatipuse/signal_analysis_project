@@ -29,6 +29,14 @@ On the same ten-person unseen Heartprint subset, CNN reached 84.2% top-1, PCA 44
 
 We added synthetic 0.25 Hz drift or band-limited Gaussian noise to held-out queries **after** preprocessing. Enrollment signals and validation thresholds stayed fixed across test conditions for each model. The augmented CNN saw a mixture of original and perturbed training recordings. With band-limited noise at 50% of the original signal RMS (about 6 dB SNR), augmentation raised top-1 from **36.4% to 50.6%** on Heartprint and from **9.9% to 20.6%** on PTB-XL. On the latter, at each model's validation threshold, false rejection fell from 31.2% to 15.3%, while false acceptance rose from 13.0% to 13.9%.
 
-The results show that single-channel ECG contains useful identity information across sessions, and that augmentation can help retain it in noisy queries. The study used one split and training seed. It did not test transfer across sensors or sites, and the simulated noise does not reproduce all acquisition artifacts. The most useful follow-up would repeat splits and initializations and test with recordings collected on a different device.
+## Reproducibility and transfer
 
-See the [reproduction instructions](README.md), [experimental protocol](PROTOCOL.md), [full baseline results](RESULTS.md), and [robustness results](ROBUSTNESS.md). The repository contains code and aggregate results only; obtain the original datasets from their publishers.
+Across three participant splits, the plain CNN averaged 52.5% top-1 on Heartprint and 31.5% on PTB-XL, compared with 40.6% and 23.1% for PCA. Under strong band-limited noise, paired top-1 gains from augmentation averaged 13.2 and 13.1 percentage points. The separate initialization experiment also favored augmentation under strong noise. Clean PTB-XL results varied with initialization.
+
+On the fixed 39-person Heartprint split, training the same CNN with an additive angular margin increased mean top-1 from 60.2% with linear cross-entropy to 73.7% across three initialization seeds. All-pair EER moved from 14.6% to 11.3%. Under scarce labels, contrastive pretraining raised top-1 from 22.7% to 35.2% in the one-record-per-person control. The waveform model with all the labels reached 61.9% in that experiment. These comparisons used the same held-out queries.
+
+With the plain CNN, calibrating an operational threshold at 1% FAR on unseen validation led to **64.2% false rejection on Heartprint** and **47.8% on PTB-XL** in different participant cohorts. Cross-dataset and Lead I to Lead II tests show that both recognition and the operating point are sensitive to acquisition. The live device needs its own evaluation.
+
+Heartprint's [dataset paper](https://doi.org/10.3390/data7100141) motivates comparisons across widely separated sessions. [Pinto and Cardoso](https://github.com/jtrpinto/xECG) investigate how the importance of ECG regions changes with acquisition setting and gallery size. Our experiments use whole-record decisions, including the windowed comparisons.
+
+See the [reproduction instructions](README.md), [experimental protocol](PROTOCOL.md), [full baseline results](RESULTS.md), [robustness results](ROBUSTNESS.md), and [final controlled experiments](STUDY.md). The repository contains code and aggregate results. The original datasets are available from their publishers.
