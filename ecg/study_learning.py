@@ -4,6 +4,7 @@ import argparse
 import copy
 import json
 import math
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +20,8 @@ from ecg.study_metrics import gallery_scores, protocol_scores, score_summary, th
 
 
 EXTRA_NOISE = ("shift", "gain", "dropout")
+SESSION_LOSS_WEIGHT = 0.25
+SESSION_TEMPERATURE = 0.1
 
 
 def extra_noise(signal, kind, rng):
@@ -50,34 +53,75 @@ def angular_logits(vectors, weights, labels, margin):
     return 30 * cosine.scatter(1, target_column, adjusted)
 
 
+def cross_session_candidates(examples, sessions):
+    if len(examples) != len(sessions):
+        raise ValueError("Every training example needs a session")
+    grouped = defaultdict(lambda: defaultdict(list))
+    for i, ((_, label), session) in enumerate(zip(examples, sessions)):
+        grouped[label][session].append(i)
+    if any(len(by_session) < 2 or not all(by_session) for by_session in grouped.values()):
+        raise ValueError("Contrastive training needs two known sessions per training identity")
+    return [
+        [indices for other, indices in grouped[label].items() if other != session]
+        for (_, label), session in zip(examples, sessions)
+    ]
+
+
+def cross_session_loss(left, right, labels):
+    logits = F.normalize(left) @ F.normalize(right).T / SESSION_TEMPERATURE
+    positions = torch.arange(len(labels), device=labels.device)
+    same_id = labels[:, None] == labels[None, :]
+    # Each diagonal entry pairs different sessions. Other same-ID pairs are excluded.
+    ignore = same_id & (positions[:, None] != positions[None, :])
+    logits = logits.masked_fill(ignore, -torch.inf)
+    return (F.cross_entropy(logits, positions) + F.cross_entropy(logits.T, positions)) / 2
+
+
 def fit_supervised(examples, classes, device, epochs, seed, *, head="linear", augment=False,
-                   nuisance=None, initial=None, batch_size=32):
+                   nuisance=None, initial=None, batch_size=32, sessions=None):
     torch.manual_seed(seed)
     model = (ECGEncoder(classes) if initial is None else copy.deepcopy(initial)).to(device).train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
     noise_rng = np.random.default_rng(seed)
     extra_rng = np.random.default_rng(seed + 1)
+    candidates = cross_session_candidates(examples, sessions) if sessions is not None else None
+    pair_rng = np.random.default_rng(seed + 2)
+    pair_noise_rng = np.random.default_rng(seed + 3)
 
-    def batch_with_noise(batch):
-        waveforms = [(augment_training(x, noise_rng) if augment else x, y) for x, y in batch]
+    def batch_with_noise(batch_ids):
+        waveforms = [(augment_training(x, noise_rng) if augment else x, y)
+                     for x, y in (examples[i] for i in batch_ids)]
         if nuisance:
             waveforms = [(extra_noise(x, nuisance, extra_rng) if extra_rng.random() < 0.5 else x, y)
                          for x, y in waveforms]
-        return collate(waveforms)
+        if candidates is None:
+            return collate(waveforms), None
+        positives = []
+        for index in batch_ids:
+            other_session = candidates[index][pair_rng.integers(len(candidates[index]))]
+            signal, label = examples[other_session[pair_rng.integers(len(other_session))]]
+            positives.append((augment_training(signal, pair_noise_rng) if augment else signal, label))
+        return collate(waveforms), collate(positives)[:2]
 
-    loader = DataLoader(examples, batch_size=batch_size, shuffle=True, collate_fn=batch_with_noise,
+    loader = DataLoader(range(len(examples)), batch_size=batch_size, shuffle=True, collate_fn=batch_with_noise,
                         generator=torch.Generator().manual_seed(seed))
-    for _ in range(epochs):
-        for signals, lengths, labels in loader:
+    for epoch in range(1, epochs + 1):
+        for (signals, lengths, labels), positive in loader:
             signals, lengths, labels = signals.to(device), lengths.to(device), labels.to(device)
             optimizer.zero_grad(set_to_none=True)
+            vectors = model.encode(signals, lengths)
             if head == "linear":
-                logits = model(signals, lengths)
+                logits = model.classifier(vectors)
             else:
-                vectors = model.encode(signals, lengths)
                 logits = angular_logits(vectors, model.classifier.weight, labels, 0.2 if head == "aam" else 0)
-            F.cross_entropy(logits, labels).backward()
+            loss = F.cross_entropy(logits, labels)
+            if positive is not None:
+                paired = model.encode(*(part.to(device) for part in positive))
+                loss = loss + SESSION_LOSS_WEIGHT * cross_session_loss(vectors, paired, labels)
+            loss.backward()
             optimizer.step()
+        if epoch % 5 == 0 or epoch == epochs:
+            print(f"Completed epoch {epoch}/{epochs}", flush=True)
     return model
 
 

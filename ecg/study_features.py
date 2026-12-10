@@ -9,9 +9,9 @@ from scipy.fft import dct
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
-from ecg.classical import features, project_features, unit_rows
-from ecg.neural import encode_checkpoint
-from ecg.preprocess import SAMPLE_RATE, load_prepared, r_peaks, read_csv, write_csv
+from ecg.classical import features, project_features
+from ecg.neural import encode_checkpoint, fixed_window_bounds, pool_window_embeddings
+from ecg.preprocess import load_prepared, r_peaks, read_csv, write_csv
 from ecg.splits import indices
 from ecg.study_metrics import all_pairs
 
@@ -40,14 +40,11 @@ def haar_log_energy(signal, levels=5):
 
 def window_bounds(signal, kind):
     if kind == "fixed":
-        width, hop = 2 * SAMPLE_RATE, SAMPLE_RATE
-        last = len(signal) - width
-        starts = sorted(set(range(0, last + 1, hop)) | {last})
-        return [(start, start + width) for start in starts]
+        return fixed_window_bounds(signal)
     return [(max(0, peak - 75), min(len(signal), peak + 125)) for peak in r_peaks(signal)]
 
 
-def window_embedding(records, waveforms, manifest, run, metadata, kind, output):
+def window_inputs(records, waveforms, manifest, kind):
     rows, windows, spans = [], [], []
     for record, signal in zip(records, waveforms):
         bounds = window_bounds(signal, kind) if record["record_id"] in manifest else []
@@ -58,14 +55,14 @@ def window_embedding(records, waveforms, manifest, run, metadata, kind, output):
                              start=start, stop=stop))
             windows.append(signal[start:stop])
         spans.append(len(bounds))
+    return rows, windows, np.r_[0, np.cumsum(spans)]
+
+
+def window_embedding(records, waveforms, manifest, run, metadata, kind, output):
+    rows, windows, offsets = window_inputs(records, waveforms, manifest, kind)
     encoded = encode_checkpoint(run / "model.pt", windows, metadata)
-    offsets = np.r_[0, np.cumsum(spans)]
-    vectors = np.stack([
-        encoded[start:stop].mean(axis=0) if start < stop else np.zeros(encoded.shape[1], dtype=encoded.dtype)
-        for start, stop in zip(offsets[:-1], offsets[1:])
-    ])
     write_csv(output / f"{kind}_windows.csv", rows)
-    return unit_rows(vectors)
+    return pool_window_embeddings(encoded, offsets)
 
 
 def audit(prepared, run, output):

@@ -37,6 +37,12 @@ On the fixed 39-person Heartprint split, training the same CNN with an additive 
 
 With the plain CNN, calibrating an operational threshold at 1% FAR on unseen validation led to **64.2% false rejection on Heartprint** and **47.8% on PTB-XL** in different participant cohorts. Cross-dataset and Lead I to Lead II tests show that both recognition and the operating point are sensitive to acquisition. The live device needs its own evaluation.
 
+## AAM and cross-session follow-up
+
+On the three held-out participant splits, AAM with noise augmentation and window pooling increased mean clean top-1 from **56.1% to 73.4%** on Heartprint and from **37.2% to 50.2%** on PTB-XL, compared with the augmented CNN. Mean all-pair EER dropped from 14.1% to 10.0% and from 12.4% to 9.6%, respectively. The Heartprint model also used supervised contrastive pairs from different sessions.
+
+At the threshold set on clean validation for a target FAR of 1%, the whole-record Heartprint AAM model with cross-session training returned **39.0% FRR at 0.66% FAR**. Windowed AAM on PTB-XL returned **32.8% FRR at 1.02% FAR**. In the matched Heartprint enrollment trial, replacing one of two S1 reference recordings with a recording from S2 lowered windowed AAM EER from 12.3% to 10.5% on S3. [Full results and reproduction commands](STUDY.md#aam-and-cross-session-follow-up)
+
 Heartprint's [dataset paper](https://doi.org/10.3390/data7100141) motivates comparisons across widely separated sessions. [Pinto and Cardoso](https://github.com/jtrpinto/xECG) investigate how the importance of ECG regions changes with acquisition setting and gallery size. Our experiments use whole-record decisions, including the windowed comparisons.
 
 See the [reproduction instructions](README.md), [experimental protocol](PROTOCOL.md), [full baseline results](RESULTS.md), [robustness results](ROBUSTNESS.md), and [final controlled experiments](STUDY.md). The repository contains code and aggregate results. The original datasets are available from their publishers.

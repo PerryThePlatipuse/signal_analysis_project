@@ -175,6 +175,67 @@ Freeze the source representation. In each target, build templates from the targe
 | PTB-XL Lead I to II | pca | 3.3% | 35.0% | 0.9% | 91.7% | 1.1% | 91.0% |
 | PTB-XL Lead I to II | cnn | 2.3% | 37.4% | 1.0% | 94.1% | 1.1% | 94.1% |
 
+## AAM and cross-session follow-up
+
+The follow-up uses the existing Heartprint and PTB-XL unseen participant splits 42–44, with training seed 42, 20 epochs, batch size 32 and the same 1D-CNN. It first compares AAM with and without the original noise augmentation. It then uses the augmented encoder to test fixed 2 s windows with a 1 s hop. Each window retains its record ID, split role and sample bounds. Enrollment and query each use one normalized mean embedding per original recording.
+
+The cross-session arm adds a symmetric contrastive loss to the angular classification loss, with weight 0.25 and temperature 0.1. Each anchor is paired with another recording of the same training participant from a different session. Other identities in the batch supply negatives. The two regimes use the same training records, anchor order and anchor noise. The paired recording receives its own augmentation draw.
+
+Use all genuine and impostor scores. Set a separate threshold per method on clean validation at a target FAR of 1% and freeze it for clean, drift and band-limited noise tests. Noise is added to the test query at 50% RMS after preprocessing. It is fixed by recording ID for all methods.
+
+For matched Heartprint enrollment, keep participants with two S1 records and at least one record in each later session. Compare two S1 records with one S1 and one S2 record from the same participant. The gallery and the S3 queries are identical across arms. The validation and test cohorts apply the same enrollment policy with disjoint participants.
+
+### Follow-up results
+
+Each cell is the mean over the three participant splits. FAR and FRR are observed on test with the clean validation threshold. The noise condition uses band-limited noise at 50% RMS.
+
+For comparison with the poster, re-scoring the existing PCA embeddings over all test pairs gives 40.6% top-1 and 22.3% EER on Heartprint, and 23.1% top-1 and 19.6% EER on PTB-XL.
+
+| Dataset | Method | Clean top-1 | Clean EER | Clean FAR | Clean FRR | Noise top-1 | Noise EER | Noise FAR | Noise FRR |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Heartprint | CNN | 52.5% | 14.6% | 1.0% | 59.7% | 27.5% | 19.6% | 0.4% | 87.6% |
+| Heartprint | CNN + aug. | 56.1% | 14.1% | 1.0% | 58.6% | 40.7% | 16.0% | 0.6% | 79.9% |
+| Heartprint | AAM | 68.6% | 11.5% | 0.7% | 45.2% | 23.7% | 26.1% | 0.1% | 93.1% |
+| Heartprint | AAM + aug. | 65.2% | 12.5% | 0.7% | 45.3% | 45.3% | 16.5% | 0.2% | 84.1% |
+| Heartprint | AAM + aug. + windows | 72.5% | 11.0% | 1.1% | 51.7% | 50.5% | 16.5% | 0.7% | 82.3% |
+| Heartprint | AAM + aug. + cross-session | 68.1% | 11.7% | 0.7% | 39.0% | 49.4% | 14.7% | 0.2% | 84.1% |
+| Heartprint | AAM + aug. + cross-session + windows | 73.4% | 10.0% | 1.0% | 48.8% | 52.5% | 16.2% | 0.6% | 79.7% |
+| PTB-XL | CNN | 31.5% | 12.9% | 1.0% | 51.1% | 9.4% | 20.3% | 0.4% | 85.4% |
+| PTB-XL | CNN + aug. | 37.2% | 12.4% | 1.0% | 45.6% | 22.5% | 14.5% | 0.5% | 69.3% |
+| PTB-XL | AAM | 35.1% | 12.9% | 0.9% | 47.2% | 8.2% | 25.2% | 0.2% | 90.0% |
+| PTB-XL | AAM + aug. | 39.5% | 12.5% | 1.1% | 41.5% | 21.6% | 15.1% | 0.4% | 72.1% |
+| PTB-XL | AAM + aug. + windows | 50.2% | 9.6% | 1.0% | 32.8% | 27.8% | 12.7% | 0.6% | 60.6% |
+| PTB-XL | AAM + aug. + cross-session | 43.3% | 10.9% | 1.0% | 38.7% | 23.2% | 13.7% | 0.4% | 70.4% |
+| PTB-XL | AAM + aug. + cross-session + windows | 49.1% | 9.6% | 1.0% | 33.1% | 29.3% | 11.8% | 0.7% | 55.1% |
+
+The matched Heartprint test galleries contained 22, 25 and 21 participants in splits 42–44. The validation galleries contained 21, 20 and 18 participants.
+
+| Method | S1 top-1 | S1 EER | S1 FAR | S1 FRR | S1 + S2 top-1 | S1 + S2 EER | S1 + S2 FAR | S1 + S2 FRR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAM | 67.3% | 15.0% | 0.6% | 53.0% | 69.2% | 12.6% | 0.5% | 51.7% |
+| AAM + aug. | 66.4% | 14.7% | 0.6% | 54.0% | 66.7% | 12.2% | 0.6% | 56.5% |
+| AAM + aug. + windows | 72.4% | 13.7% | 1.3% | 54.0% | 74.0% | 12.1% | 1.9% | 45.9% |
+| AAM + aug. + cross-session | 64.0% | 14.1% | 0.7% | 47.6% | 67.7% | 12.9% | 0.6% | 52.0% |
+| AAM + aug. + cross-session + windows | 71.2% | 12.3% | 1.2% | 50.4% | 74.1% | 10.5% | 1.6% | 43.7% |
+
+The second enrollment session lowered EER across the five encoders. Its effect on false rejects varied with the encoder and the realized test FAR. The study used prepared recordings with CPU inference and training. A device-specific threshold still needs calibration on recorded device data.
+
+### Reproduce the follow-up
+
+Use the prepared directories from the repeat study, or generate the same participant splits in separate prepared directories. Choose a new output directory for each run.
+
+```bash
+for dataset in heartprint ptb-xl; do
+  for seed in 42 43 44; do
+    prepared="runs/final/repeats/$dataset/split-$seed/prepared"
+    python -m ecg.study_session_quality "$prepared" \
+      --out "runs/session-quality/$dataset/split-$seed" --epochs 20 --seed 42 --device cpu
+  done
+done
+```
+
+Each run saves `metrics.json`, a window manifest and checkpoint directories for the five variants. Pass any of these directories to `ecg.demo replay` with the same prepared split. Calibration and scoring use the representation saved with each checkpoint.
+
 ## Reproduce the final study
 
 Prepare data and seed-42 splits using [README.md](README.md). Run baseline known and unseen fits for Heartprint and PTB-XL and augmented unseen fits for both, placing them in the reference directories documented in [RESULTS.md](RESULTS.md) and [ROBUSTNESS.md](ROBUSTNESS.md).

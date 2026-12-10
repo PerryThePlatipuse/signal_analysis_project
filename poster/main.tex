@@ -116,12 +116,13 @@ and normalize RMS amplitude. Remove 139 exact Heartprint duplicates before split
 \Body{48}{564}{416}{Use the first session for enrollment and later sessions
 for queries. Training, validation and test contain disjoint participants.}
 \Subhead{48}{647}{416}{Identification and verification}
-\Body{48}{675}{416}{Identification (1:N) ranks the gallery. Top-1 measures
-correct first matches. Verification (1:1) scores one claim. At the equal error rate
-(EER), false accept and false reject rates match.}
-\Subhead{48}{765}{416}{Waveform baselines}
-\PosterText{48}{793}{416}{23}{27}{\color{PosterMuted}On a 10-person Heartprint gallery
-(seed 42), cross-correlation reached 13.2\% top-1 and dynamic time warping reached 28.9\%.}
+\Body{48}{675}{416}{Identification (1:N) ranks the gallery. Top-1 measures correct
+first matches. Verification (1:1) scores one claim. EER is where the false accept (FAR)
+and false reject (FRR) rates match.}
+\Subhead{48}{765}{416}{Two-session enrollment}
+\PosterText{48}{793}{416}{23}{27}{\color{PosterMuted}On the same S3 queries, windowed AAM
+EER fell from 12.3\% with two S1 references to 10.5\% with one reference from each
+of S1 and S2 on Heartprint.}
 
 % Centre column: ECG representations
 \SectionBand{490}{230}{600}{ECG representations}
@@ -138,51 +139,53 @@ correct first matches. Verification (1:1) scores one claim. At the equal error r
 \Method{544}{Embeddings and cosine similarity}
   {Average 64-D CNN embeddings to get one enrollment template per person.
   Score each query against the templates by cosine similarity.}
-\Method{631}{Supervised and metric learning}
-  {On the same CNN, additive angular margin (AAM) raised top-1 to \textbf{73.7\%} from 60.2\%
-  and lowered EER to \textbf{11.3\%} from 14.6\% over three initializations.}
+\Method{631}{Angular margin and metric learning}
+  {Additive angular margin (AAM) separates identities by angle.
+  Contrastive training pairs recordings of the same person across sessions.}
 \Method{718}{Self-supervised learning (SSL)}
   {Contrastive pretraining uses two perturbed views of each ECG. With one labeled
   record per identity, top-1 rose from 22.7\% to 35.2\%.}
-\Note{526}{815}{564}{Method checks use one Heartprint test split with 39 IDs and 176 queries.}
+\Note{526}{801}{564}{Feature and window checks use one Heartprint split with 39 IDs and 176
+queries. On a 10-person gallery, waveform correlation reached 13.2\% top-1 and DTW reached 28.9\%.}
 
 % Right column: test results
 \SectionBand{1116}{230}{518}{Results on held-out people}
-\Subhead{1116}{282}{518}{Clean recordings}
+\Subhead{1116}{282}{518}{Clean recordings (three-split means)}
 \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,312)
 {\TableStyle
   \begin{tabularx}{259mm}{|L|L|N|N|}
   \hline
   \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{Method} & \textbf{Top-1} & \textbf{EER} \\ \hline
-  \Row{13.4mm}Heartprint & PCA & 40.6\% & 21.9\% \\ \hline
-  \Row{13.4mm}Heartprint & CNN & 52.5\% & 14.4\% \\ \hline
-  \rowcolor{PosterMint}\Row{13.4mm}\textbf{Heartprint} & \textbf{CNN + aug.} & \textbf{56.1\%} & \textbf{14.1\%} \\ \hline
-  \Row{13.4mm}PTB-XL & PCA & 23.1\% & 19.5\% \\ \hline
-  \Row{13.4mm}PTB-XL & CNN & 31.5\% & 12.9\% \\ \hline
-  \rowcolor{PosterMint}\Row{13.4mm}\textbf{PTB-XL} & \textbf{CNN + aug.} & \textbf{37.2\%} & \textbf{12.3\%} \\ \hline
+  \Row{13.4mm}Heartprint & PCA & 40.6\% & 22.3\% \\ \hline
+  \Row{13.4mm}Heartprint & CNN + aug. & 56.1\% & 14.1\% \\ \hline
+  \rowcolor{PosterMint}\Row{13.4mm}\textbf{Heartprint} & \textbf{Windowed AAM} & \textbf{73.4\%} & \textbf{10.0\%} \\ \hline
+  \Row{13.4mm}PTB-XL & PCA & 23.1\% & 19.6\% \\ \hline
+  \Row{13.4mm}PTB-XL & CNN + aug. & 37.2\% & 12.4\% \\ \hline
+  \rowcolor{PosterMint}\Row{13.4mm}\textbf{PTB-XL} & \textbf{Windowed AAM} & \textbf{50.2\%} & \textbf{9.6\%} \\ \hline
   \end{tabularx}%
 };
-\Note{1116}{507}{518}{Means over three participant splits.}
-\Subhead{1116}{536}{518}{Top-1 under band-limited noise}
-\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,565)
+\Note{1116}{510}{518}{AAM uses noise augmentation. Heartprint adds contrastive loss.}
+\Subhead{1116}{543}{518}{Top-1 under band-limited noise}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,572)
 {\TableStyle
   \begin{tabularx}{259mm}{|L|N|N|N|}
   \hline
-  \rowcolor{PosterTable}\Row{14.5mm}\textbf{Dataset} & \textbf{CNN} & \textbf{CNN + aug.} & \textbf{Gain} \\ \hline
-  \Row{14.5mm}Heartprint & 27.5\% & 40.7\% & +13.2 pp \\ \hline
-  \Row{14.5mm}PTB-XL & 9.4\% & 22.5\% & +13.1 pp \\ \hline
+  \rowcolor{PosterTable}\Row{14.5mm}\textbf{Dataset} & \textbf{CNN + aug.} & \textbf{Windowed AAM} & \textbf{Gain} \\ \hline
+  \Row{14.5mm}Heartprint & 40.7\% & 52.5\% & +11.8 pp \\ \hline
+  \Row{14.5mm}PTB-XL & 22.5\% & 27.8\% & +5.3 pp \\ \hline
   \end{tabularx}%
 };
-\Note{1116}{659}{518}{Noise added after filtering at 50\% of signal RMS. Three split means.}
-\Subhead{1116}{693}{518}{Strict verification with plain CNN}
-\Note{1116}{721}{518}{Threshold calibrated for 1\% false acceptance on validation.}
-\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,749)
+\Note{1116}{665}{518}{Noise added after filtering at 50\% of signal RMS. Same encoders as above.}
+\Subhead{1116}{693}{518}{Verification at 1\% validation FAR}
+\Note{1116}{721}{518}{Heartprint uses AAM and cross-session training on whole records.
+PTB-XL uses windowed AAM. Both use noise augmentation.}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,760)
 {\TableStyle
-  \begin{tabularx}{259mm}{|L|N|N|}
+  \begin{tabularx}{259mm}{|L|N|N|N|}
   \hline
-  \rowcolor{PosterTable}\Row{14mm}\textbf{Dataset} & \textbf{False accept} & \textbf{False reject} \\ \hline
-  \Row{14mm}Heartprint & 0.67\% & 64.2\% \\ \hline
-  \Row{14mm}PTB-XL & 1.17\% & 47.8\% \\ \hline
+  \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{CNN aug. FRR} & \textbf{AAM FRR} & \textbf{AAM FAR} \\ \hline
+  \Row{13.4mm}Heartprint & 58.6\% & 39.0\% & 0.66\% \\ \hline
+  \Row{13.4mm}PTB-XL & 45.6\% & 32.8\% & 1.02\% \\ \hline
   \end{tabularx}%
 };
 
@@ -205,7 +208,7 @@ on Heartprint. Physical capture and device calibration are pending.}
 \draw[PosterRule,line width=0.9pt] (48,1146) -- (1634,1146);
 \Note{48}{1157}{1040}{Sources\quad AIE 3005 course materials, Heartprint v3, PTB-XL v1.0.3, ECG-ID v1.0.0}
 \PosterText{985}{1157}{649}{21}{24}{\makebox[\linewidth][r]{%
-  \href{https://github.com/PerryThePlatipuse/signal_analysis_project/tree/finalize/course-delivery}
+  \href{https://github.com/PerryThePlatipuse/signal_analysis_project/tree/main}
        {github.com/PerryThePlatipuse/signal\_analysis\_project}}}
 
 \end{scope}

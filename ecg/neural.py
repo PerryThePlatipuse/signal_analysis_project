@@ -10,7 +10,8 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from ecg.augment import augment_training
-from ecg.preprocess import load_prepared
+from ecg.classical import unit_rows
+from ecg.preprocess import SAMPLE_RATE, load_prepared
 from ecg.splits import indices
 
 
@@ -67,10 +68,31 @@ def encode_signals(model, signals, device, batch_size):
     return np.concatenate(encoding)
 
 
+def fixed_window_bounds(signal):
+    width, hop = 2 * SAMPLE_RATE, SAMPLE_RATE
+    last = max(0, len(signal) - width)
+    starts = sorted(set(range(0, last + 1, hop)) | {last})
+    return [(start, min(len(signal), start + width)) for start in starts]
+
+
+def pool_window_embeddings(encoded, offsets):
+    return unit_rows(np.stack([
+        encoded[start:stop].mean(axis=0) if start < stop
+        else np.zeros(encoded.shape[1], dtype=encoded.dtype)
+        for start, stop in zip(offsets[:-1], offsets[1:])
+    ]))
+
+
 def encode_checkpoint(path, signals, metadata):
     model = ECGEncoder(len(metadata["participants"]), metadata["embedding_size"])
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
-    return encode_signals(model, signals, torch.device("cpu"), metadata["batch_size"])
+    device = torch.device("cpu")
+    batch_size = metadata["batch_size"]
+    if metadata.get("fixed_window_pooling"):
+        groups = [[signal[start:stop] for start, stop in fixed_window_bounds(signal)] for signal in signals]
+        encoded = encode_signals(model, [window for group in groups for window in group], device, batch_size)
+        return pool_window_embeddings(encoded, np.r_[0, np.cumsum([len(group) for group in groups])])
+    return encode_signals(model, signals, device, batch_size)
 
 
 def train(path: Path, protocol: str, output: Path, choice: str, epochs: int,
