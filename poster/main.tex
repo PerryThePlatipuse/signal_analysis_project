@@ -1,0 +1,213 @@
+\documentclass{article}
+\usepackage[paperwidth=841mm,paperheight=594mm,margin=0mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled]{helvet}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\hypersetup{
+  pdftitle={ECG as a Biometric Signature},
+  pdfauthor={Shcherbakov Aleksei, Kostromina Elizaveta, Sokolov Artem}
+}
+
+% Add the two images at these paths or change the paths here.
+\newcommand{\ElectronicsImage}{assets/electronics.jpg}
+\newcommand{\DemoImage}{assets/live-demo.png}
+
+\definecolor{PosterNavy}{HTML}{19456F}
+\definecolor{PosterInk}{HTML}{24456C}
+\definecolor{PosterMuted}{HTML}{40536A}
+\definecolor{PosterBlue}{HTML}{2686A7}
+\definecolor{PosterRule}{HTML}{BDCEDD}
+\definecolor{PosterTable}{HTML}{EAF1F6}
+\definecolor{PosterMint}{HTML}{EEF5EB}
+\definecolor{PosterPhoto}{HTML}{F5F8FA}
+
+% The layout grid is measured in half millimetres from the upper-left corner.
+\newlength{\PosterUnit}
+\setlength{\PosterUnit}{0.5mm}
+\newcommand{\PosterText}[6]{%
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt,
+        text width=#3\PosterUnit,align=left,text=PosterInk] at (#1,#2)
+    {\fontsize{#4}{#5}\selectfont
+     \spaceskip=.278em\relax \xspaceskip=.278em\relax
+     \rightskip=0pt plus 1fil\relax \hyphenpenalty=10000\relax
+     #6\par};%
+}
+\newcommand{\SectionBand}[4]{%
+  \fill[PosterNavy] (#1,#2) rectangle ({#1+#3},{#2+37});
+  \pgfmathtruncatemacro{\BandTextWidth}{#3-24}%
+  \PosterText{{#1+12}}{{#2+5}}{\BandTextWidth}{33}{36}{\color{white}\bfseries #4}%
+}
+\newcommand{\Subhead}[4]{%
+  \PosterText{#1}{#2}{#3}{28}{31}{\bfseries #4}%
+}
+\newcommand{\Body}[4]{%
+  \PosterText{#1}{#2}{#3}{24.5}{30}{\color{PosterMuted}#4}%
+}
+\newcommand{\Note}[4]{%
+  \PosterText{#1}{#2}{#3}{21}{24}{\color{PosterMuted}#4}%
+}
+\newcommand{\Method}[3]{%
+  \fill[PosterNavy] (502,{#1+9}) circle[radius=2.7mm];
+  \Subhead{526}{#1}{564}{#2}%
+  \PosterText{526}{{#1+27}}{555}{24}{28.5}{\color{PosterMuted}#3}%
+}
+\newcommand{\PhotoFrame}[5]{%
+  \filldraw[fill=PosterPhoto,draw=PosterRule,line width=1.1pt]
+    (#1,#2) rectangle ({#1+#3},{#2+#4});
+  \IfFileExists{#5}{%
+    \node[inner sep=0pt,outer sep=0pt] at ({#1+#3/2},{#2+#4/2})
+      {\includegraphics[
+        width=\dimexpr#3\PosterUnit-3mm\relax,
+        height=\dimexpr#4\PosterUnit-3mm\relax,
+        keepaspectratio]{#5}};%
+  }{}%
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{N}{>{\raggedleft\arraybackslash}X}
+\newcommand{\TableStyle}{%
+  \sffamily\fontsize{23}{26}\selectfont\color{PosterInk}%
+  \setlength{\tabcolsep}{3mm}%
+  \setlength{\arrayrulewidth}{0.5pt}%
+  \arrayrulecolor{PosterRule}%
+}
+\newcommand{\Row}[1]{\rule[-4mm]{0pt}{#1}}
+
+\begin{document}
+\null
+\begin{tikzpicture}[remember picture,overlay,x=0.5mm,y=-0.5mm]
+\begin{scope}[shift={(current page.north west)}]
+
+% Header
+\IfFileExists{assets/cuhksz-logo.png}{%
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (48,8)
+    {\includegraphics[width=55mm,height=38mm,keepaspectratio]{assets/cuhksz-logo.png}};
+}{}
+\PosterText{178}{20}{1456}{30}{33}{\bfseries AIE 3005 / Signal Analysis and Representation}
+\PosterText{178}{50}{1456}{27}{30}{\color{PosterMuted}Shcherbakov Aleksei, Kostromina Elizaveta, Sokolov Artem}
+\fill[PosterNavy] (0,91) rectangle (1682,207);
+\PosterText{48}{106}{1586}{86}{93}{\color{white}ECG as a Biometric Signature}
+\PosterText{51}{172}{1580}{30}{34}{\color{white}How well does single-lead ECG recognize people across recording sessions?}
+
+% Left column: protocol
+\SectionBand{48}{230}{416}{Data and protocol}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (48,284)
+{\TableStyle
+  \begin{tabularx}{208mm}{|L|N|N|}
+  \hline
+  \rowcolor{PosterTable}\Row{15.9mm}\textbf{Dataset} & \textbf{ECG records} & \textbf{Test IDs} \\ \hline
+  \Row{15.9mm}Heartprint & 1,400 & 39 \\ \hline
+  \Row{15.9mm}PTB-XL & 5,041 & 408 \\ \hline
+  \Row{15.9mm}ECG-ID & 309 & 4 \\ \hline
+  \end{tabularx}%
+};
+\Subhead{48}{425}{416}{Signal preparation}
+\Body{48}{453}{416}{Resample one lead to 250 Hz, filter at 0.5--40 Hz, center
+and normalize RMS amplitude. Remove 139 exact Heartprint duplicates before splitting.}
+\Subhead{48}{536}{416}{Session split}
+\Body{48}{564}{416}{Use the first session for enrollment and later sessions
+for queries. Training, validation and test contain disjoint participants.}
+\Subhead{48}{647}{416}{Identification and verification}
+\Body{48}{675}{416}{Identification (1:N) ranks the gallery. Top-1 measures
+correct first matches. Verification (1:1) scores one claim. At the equal error rate
+(EER), false accept and false reject rates match.}
+\Subhead{48}{765}{416}{Waveform baselines}
+\PosterText{48}{793}{416}{23}{27}{\color{PosterMuted}On a 10-person Heartprint gallery
+(seed 42), cross-correlation reached 13.2\% top-1 and dynamic time warping reached 28.9\%.}
+
+% Centre column: ECG representations
+\SectionBand{490}{230}{600}{ECG representations}
+\draw[PosterBlue,line width=1.6pt] (502,293) -- (502,728);
+\Method{283}{Handcrafted spectral features}
+  {Welch band energies reached 47.2\% top-1, Welch with DCT reached 38.6\%,
+  and RR intervals alone reached 7.4\%.}
+\Method{370}{Learned filters and 1D convolutions}
+  {Three convolutional layers use mean and max pooling. The same encoder scored 64.2\%
+  top-1 on 2-second windows and 58.5\% on whole records.}
+\Method{457}{Principal component analysis (PCA)}
+  {Fit scaling and PCA on training records. Retain 16 components from spectral,
+  amplitude, autocorrelation and RR features. Top-1 was 40.3\%.}
+\Method{544}{Embeddings and cosine similarity}
+  {Average 64-D CNN embeddings to get one enrollment template per person.
+  Score each query against the templates by cosine similarity.}
+\Method{631}{Supervised and metric learning}
+  {On the same CNN, additive angular margin (AAM) raised top-1 to \textbf{73.7\%} from 60.2\%
+  and lowered EER to \textbf{11.3\%} from 14.6\% over three initializations.}
+\Method{718}{Self-supervised learning (SSL)}
+  {Contrastive pretraining uses two perturbed views of each ECG. With one labeled
+  record per identity, top-1 rose from 22.7\% to 35.2\%.}
+\Note{526}{815}{564}{Method checks use one Heartprint test split with 39 IDs and 176 queries.}
+
+% Right column: test results
+\SectionBand{1116}{230}{518}{Results on held-out people}
+\Subhead{1116}{282}{518}{Clean recordings}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,312)
+{\TableStyle
+  \begin{tabularx}{259mm}{|L|L|N|N|}
+  \hline
+  \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{Method} & \textbf{Top-1} & \textbf{EER} \\ \hline
+  \Row{13.4mm}Heartprint & PCA & 40.6\% & 21.9\% \\ \hline
+  \Row{13.4mm}Heartprint & CNN & 52.5\% & 14.4\% \\ \hline
+  \rowcolor{PosterMint}\Row{13.4mm}\textbf{Heartprint} & \textbf{CNN + aug.} & \textbf{56.1\%} & \textbf{14.1\%} \\ \hline
+  \Row{13.4mm}PTB-XL & PCA & 23.1\% & 19.5\% \\ \hline
+  \Row{13.4mm}PTB-XL & CNN & 31.5\% & 12.9\% \\ \hline
+  \rowcolor{PosterMint}\Row{13.4mm}\textbf{PTB-XL} & \textbf{CNN + aug.} & \textbf{37.2\%} & \textbf{12.3\%} \\ \hline
+  \end{tabularx}%
+};
+\Note{1116}{507}{518}{Means over three participant splits.}
+\Subhead{1116}{536}{518}{Top-1 under band-limited noise}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,565)
+{\TableStyle
+  \begin{tabularx}{259mm}{|L|N|N|N|}
+  \hline
+  \rowcolor{PosterTable}\Row{14.5mm}\textbf{Dataset} & \textbf{CNN} & \textbf{CNN + aug.} & \textbf{Gain} \\ \hline
+  \Row{14.5mm}Heartprint & 27.5\% & 40.7\% & +13.2 pp \\ \hline
+  \Row{14.5mm}PTB-XL & 9.4\% & 22.5\% & +13.1 pp \\ \hline
+  \end{tabularx}%
+};
+\Note{1116}{659}{518}{Noise added after filtering at 50\% of signal RMS. Three split means.}
+\Subhead{1116}{693}{518}{Strict verification with plain CNN}
+\Note{1116}{721}{518}{Threshold calibrated for 1\% false acceptance on validation.}
+\node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,749)
+{\TableStyle
+  \begin{tabularx}{259mm}{|L|N|N|}
+  \hline
+  \rowcolor{PosterTable}\Row{14mm}\textbf{Dataset} & \textbf{False accept} & \textbf{False reject} \\ \hline
+  \Row{14mm}Heartprint & 0.67\% & 64.2\% \\ \hline
+  \Row{14mm}PTB-XL & 1.17\% & 47.8\% \\ \hline
+  \end{tabularx}%
+};
+
+% Demo panels. A missing file leaves its picture frame empty.
+\SectionBand{48}{854}{1586}{Live demo}
+\Subhead{48}{901}{565}{AD8232 and ESP32-C3 SuperMini}
+\Body{48}{930}{565}{The planned setup sends single-lead ECG samples over USB serial.
+The demo compares a fresh recording with the enrolled reference
+and reports the cosine score, threshold and accept/reject decision.}
+\draw[PosterRule,line width=0.85pt] (48,1024) -- (613,1024);
+\Subhead{48}{1033}{565}{Test status}
+\Body{48}{1062}{565}{Serial capture passed in an emulator. Offline replay passed
+on Heartprint. Physical capture and device calibration are pending.}
+\Subhead{649}{901}{420}{Electronics photo}
+\Subhead{1095}{901}{539}{Live demo interface}
+\PhotoFrame{649}{928}{420}{202}{\ElectronicsImage}
+\PhotoFrame{1095}{928}{539}{202}{\DemoImage}
+
+% Sources
+\draw[PosterRule,line width=0.9pt] (48,1146) -- (1634,1146);
+\Note{48}{1157}{1040}{Sources\quad AIE 3005 course materials, Heartprint v3, PTB-XL v1.0.3, ECG-ID v1.0.0}
+\PosterText{985}{1157}{649}{21}{24}{\makebox[\linewidth][r]{%
+  \href{https://github.com/PerryThePlatipuse/signal_analysis_project/tree/finalize/course-delivery}
+       {github.com/PerryThePlatipuse/signal\_analysis\_project}}}
+
+\end{scope}
+\end{tikzpicture}
+\end{document}
