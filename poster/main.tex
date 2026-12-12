@@ -131,21 +131,21 @@ of S1 and S2 on Heartprint.}
   {Welch band energies reached 47.2\% top-1, Welch with DCT reached 38.6\%,
   and RR intervals alone reached 7.4\%.}
 \Method{370}{Learned filters and 1D convolutions}
-  {Three convolutional layers use mean and max pooling. The same encoder scored 64.2\%
-  top-1 on 2-second windows and 58.5\% on whole records.}
+  {Three convolutional layers use mean and max pooling. Compare 1--4 s windows
+  and blends with the whole-record cosine score.}
 \Method{457}{Principal component analysis (PCA)}
   {Fit scaling and PCA on training records. Retain 16 components from spectral,
   amplitude, autocorrelation and RR features. Top-1 was 40.3\%.}
 \Method{544}{Embeddings and cosine similarity}
-  {Average 64-D CNN embeddings to get one enrollment template per person.
-  Score each query against the templates by cosine similarity.}
+  {Average 64-D CNN embeddings to form identity templates. Adaptive S-norm
+  rescales cosine scores using nearby templates from training participants.}
 \Method{631}{Angular margin and metric learning}
-  {Additive angular margin (AAM) separates identities by angle.
-  Contrastive training pairs recordings of the same person across sessions.}
+  {Additive angular margin (AAM) separates people by angle. On Heartprint,
+  contrastive training pairs the same person across sessions.}
 \Method{718}{Self-supervised learning (SSL)}
   {Contrastive pretraining uses two perturbed views of each ECG. With one labeled
   record per identity, top-1 rose from 22.7\% to 35.2\%.}
-\Note{526}{801}{564}{Feature and window checks use one Heartprint split with 39 IDs and 176
+\Note{526}{801}{564}{Feature and SSL checks use one Heartprint split with 39 IDs and 176
 queries. On a 10-person gallery, waveform correlation reached 13.2\% top-1 and DTW reached 28.9\%.}
 
 % Right column: test results
@@ -155,37 +155,39 @@ queries. On a 10-person gallery, waveform correlation reached 13.2\% top-1 and D
 {\TableStyle
   \begin{tabularx}{259mm}{|L|L|N|N|}
   \hline
-  \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{Method} & \textbf{Top-1} & \textbf{EER} \\ \hline
-  \Row{13.4mm}Heartprint & PCA & 40.6\% & 22.3\% \\ \hline
-  \Row{13.4mm}Heartprint & CNN + aug. & 56.1\% & 14.1\% \\ \hline
-  \rowcolor{PosterMint}\Row{13.4mm}\textbf{Heartprint} & \textbf{Windowed AAM} & \textbf{73.4\%} & \textbf{10.0\%} \\ \hline
-  \Row{13.4mm}PTB-XL & PCA & 23.1\% & 19.6\% \\ \hline
-  \Row{13.4mm}PTB-XL & CNN + aug. & 37.2\% & 12.4\% \\ \hline
-  \rowcolor{PosterMint}\Row{13.4mm}\textbf{PTB-XL} & \textbf{Windowed AAM} & \textbf{50.2\%} & \textbf{9.6\%} \\ \hline
+  \rowcolor{PosterTable}\Row{10.1mm}\textbf{Dataset} & \textbf{Method} & \textbf{Top-1} & \textbf{EER} \\ \hline
+  \Row{10.1mm}Heartprint & PCA & 40.6\% & 22.3\% \\ \hline
+  \Row{10.1mm}Heartprint & CNN + aug. & 56.1\% & 14.1\% \\ \hline
+  \Row{10.1mm}Heartprint & AAM, 20 ep. & 73.4\% & 10.0\% \\ \hline
+  \rowcolor{PosterMint}\Row{10.1mm}\textbf{Heartprint} & \textbf{AAM, 40 ep.} & \textbf{77.6\%} & \textbf{9.9\%} \\ \hline
+  \Row{10.1mm}PTB-XL & PCA & 23.1\% & 19.6\% \\ \hline
+  \Row{10.1mm}PTB-XL & CNN + aug. & 37.2\% & 12.4\% \\ \hline
+  \Row{10.1mm}PTB-XL & AAM, 20 ep. & 50.2\% & 9.6\% \\ \hline
+  \rowcolor{PosterMint}\Row{10.1mm}\textbf{PTB-XL} & \textbf{AAM, 40 ep.} & \textbf{56.3\%} & \textbf{7.9\%} \\ \hline
   \end{tabularx}%
 };
-\Note{1116}{510}{518}{AAM uses noise augmentation. Heartprint adds contrastive loss.}
+\Note{1116}{512}{518}{AAM uses noise augmentation. PTB-XL adds adaptive S-norm at 40 epochs.}
 \Subhead{1116}{543}{518}{Top-1 under band-limited noise}
 \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,572)
 {\TableStyle
   \begin{tabularx}{259mm}{|L|N|N|N|}
   \hline
-  \rowcolor{PosterTable}\Row{14.5mm}\textbf{Dataset} & \textbf{CNN + aug.} & \textbf{Windowed AAM} & \textbf{Gain} \\ \hline
-  \Row{14.5mm}Heartprint & 40.7\% & 52.5\% & +11.8 pp \\ \hline
-  \Row{14.5mm}PTB-XL & 22.5\% & 27.8\% & +5.3 pp \\ \hline
+  \rowcolor{PosterTable}\Row{14.5mm}\textbf{Dataset} & \textbf{20 epochs} & \textbf{40 epochs} & \textbf{Gain} \\ \hline
+  \Row{14.5mm}Heartprint & 52.5\% & 60.3\% & +7.8 pp \\ \hline
+  \Row{14.5mm}PTB-XL & 27.8\% & 35.6\% & +7.8 pp \\ \hline
   \end{tabularx}%
 };
-\Note{1116}{665}{518}{Noise added after filtering at 50\% of signal RMS. Same encoders as above.}
+\Note{1116}{665}{518}{Noise added after filtering at 50\% RMS. The 20-epoch reference uses 2 s windows.}
 \Subhead{1116}{693}{518}{Verification at 1\% validation FAR}
-\Note{1116}{721}{518}{Heartprint uses AAM and cross-session training on whole records.
-PTB-XL uses windowed AAM. Both use noise augmentation.}
+\Note{1116}{721}{518}{The prior Heartprint verifier scores whole records. The 40-epoch
+configuration for each split is selected by validation FRR.}
 \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (1116,760)
 {\TableStyle
   \begin{tabularx}{259mm}{|L|N|N|N|}
   \hline
-  \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{CNN aug. FRR} & \textbf{AAM FRR} & \textbf{AAM FAR} \\ \hline
-  \Row{13.4mm}Heartprint & 58.6\% & 39.0\% & 0.66\% \\ \hline
-  \Row{13.4mm}PTB-XL & 45.6\% & 32.8\% & 1.02\% \\ \hline
+  \rowcolor{PosterTable}\Row{13.4mm}\textbf{Dataset} & \textbf{Prior FRR} & \textbf{40-epoch FRR} & \textbf{Test FAR} \\ \hline
+  \Row{13.4mm}Heartprint & 39.0\% & 31.6\% & 0.71\% \\ \hline
+  \Row{13.4mm}PTB-XL & 32.8\% & 24.6\% & 1.01\% \\ \hline
   \end{tabularx}%
 };
 
@@ -198,7 +200,7 @@ and reports the cosine score, threshold and accept/reject decision.}
 \draw[PosterRule,line width=0.85pt] (48,1024) -- (613,1024);
 \Subhead{48}{1033}{565}{Test status}
 \Body{48}{1062}{565}{Serial capture passed in an emulator. Offline replay passed
-on Heartprint. Physical capture and device calibration are pending.}
+with four-second windows on both datasets. Device calibration is pending.}
 \Subhead{649}{901}{420}{Electronics photo}
 \Subhead{1095}{901}{539}{Live demo interface}
 \PhotoFrame{649}{928}{420}{202}{\ElectronicsImage}

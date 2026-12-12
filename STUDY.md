@@ -236,6 +236,78 @@ done
 
 Each run saves `metrics.json`, a window manifest and checkpoint directories for the five variants. Pass any of these directories to `ecg.demo replay` with the same prepared split. Calibration and scoring use the representation saved with each checkpoint.
 
+## Encoder and score search
+
+The search uses unseen participant splits 42–44 and the same recording-level decisions. With frozen checkpoints, vary the window length from 1 to 4 seconds and the weight of the window score in the whole-record cosine blend from 0.25 to 0.75. Use a half-window hop and include the final complete window. Average unit window embeddings and normalize once per recording.
+
+The architecture screen on split 42 compares the original CNN and a 24-channel 1D ResNet with three residual blocks and dilations 2, 4 and 8. The two crop arms restrict each training example to a random 1.5–3 second fragment after applying the existing noise augmentation. The same record and participant labels remain attached. Use AAM for both architectures, with the established cross-session term on Heartprint. The experiments also repeat the original CNN for 20 and 40 epochs on all three splits on Apple MPS.
+
+Adaptive S-norm uses background templates from the first session of each training participant. For each query and enrollment, standardize its cosine score using the 10, 30 or 60 nearest training templates and average the two standardized scores. Blend only scores computed with the same normalization. The validation and test identities are disjoint from the background cohort. [Adaptive S-norm](https://www.isca-archive.org/interspeech_2017/matejka17_interspeech.html)
+
+Select the scoring configuration using validation top-1 or FRR at a target FAR of 1% on clean validation, with EER as the tie-breaker. Freeze the resulting threshold for clean and noise tests. The noise test applies the same band-limited noise at 50% RMS after filtering in each arm. The comparisons reuse the project’s existing splits.
+
+### Encoder and scoring results
+
+Each test result is the mean over the three participant splits. The display includes the fixed two-second baseline and configurations chosen by validation top-1 or FRR. FAR is measured on test at the threshold fitted on clean validation.
+
+| Dataset | Model | Validation selection | Clean top-1 | Clean EER | Test FAR | Test FRR | Noise top-1 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Heartprint | Fixed 2 s reference | fixed | 73.4% | 10.0% | 1.0% | 48.8% | 52.5% |
+| Heartprint | Frozen CNN with window search | Top-1 | 71.3% | 9.8% | 0.9% | 34.0% | 56.9% |
+| Heartprint | Frozen CNN with window search | FRR | 72.5% | 9.8% | 0.8% | 35.6% | 55.8% |
+| Heartprint | CNN, 20 epochs | Top-1 | 72.8% | 10.7% | 1.0% | 38.7% | 55.7% |
+| Heartprint | CNN, 20 epochs | FRR | 73.0% | 10.6% | 0.9% | 36.7% | 57.0% |
+| Heartprint | CNN, 40 epochs | Top-1 | 77.6% | 9.9% | 0.8% | 34.0% | 60.3% |
+| Heartprint | CNN, 40 epochs | FRR | 76.9% | 10.3% | 0.7% | 31.6% | 61.5% |
+| Heartprint | Frozen CNN with adaptive S-norm | Top-1 | 70.6% | 9.7% | 0.5% | 37.3% | 55.6% |
+| Heartprint | Frozen CNN with adaptive S-norm | FRR | 70.9% | 9.7% | 0.7% | 36.1% | 54.6% |
+| Heartprint | CNN, 40 epochs with adaptive S-norm | Top-1 | 76.6% | 9.9% | 0.6% | 30.7% | 60.9% |
+| Heartprint | CNN, 40 epochs with adaptive S-norm | FRR | 75.4% | 10.0% | 0.7% | 31.3% | 59.8% |
+| PTB-XL | Fixed 2 s reference | fixed | 50.2% | 9.6% | 1.0% | 32.8% | 27.8% |
+| PTB-XL | Frozen CNN with window search | Top-1 | 51.1% | 9.5% | 1.0% | 29.5% | 32.3% |
+| PTB-XL | Frozen CNN with window search | FRR | 51.3% | 9.6% | 1.0% | 29.6% | 32.2% |
+| PTB-XL | CNN, 20 epochs | Top-1 | 51.3% | 9.3% | 1.0% | 31.7% | 32.0% |
+| PTB-XL | CNN, 20 epochs | FRR | 51.3% | 9.3% | 1.0% | 31.7% | 32.0% |
+| PTB-XL | CNN, 40 epochs | Top-1 | 55.6% | 8.5% | 1.0% | 27.2% | 35.8% |
+| PTB-XL | CNN, 40 epochs | FRR | 55.6% | 8.5% | 1.0% | 27.2% | 35.8% |
+| PTB-XL | Frozen CNN with adaptive S-norm | Top-1 | 52.5% | 9.2% | 1.0% | 26.0% | 31.1% |
+| PTB-XL | Frozen CNN with adaptive S-norm | FRR | 51.5% | 9.1% | 1.0% | 27.4% | 31.3% |
+| PTB-XL | CNN, 40 epochs with adaptive S-norm | Top-1 | 55.7% | 8.1% | 1.0% | 24.5% | 35.5% |
+| PTB-XL | CNN, 40 epochs with adaptive S-norm | FRR | 56.3% | 7.9% | 1.0% | 24.6% | 35.6% |
+
+The architecture screen used the same MPS device and 20 epochs on split 42. The top-1 and FRR columns are from separately selected validation configurations.
+
+| Dataset | Encoder | Best validation top-1 | Lowest validation FRR |
+| --- | --- | ---: | ---: |
+| Heartprint | CNN | 72.0% | 30.1% |
+| Heartprint | CNN with training crops | 66.3% | 37.8% |
+| Heartprint | 1D ResNet | 60.1% | 56.5% |
+| Heartprint | 1D ResNet with training crops | 52.3% | 52.8% |
+| PTB-XL | CNN | 47.0% | 34.8% |
+| PTB-XL | CNN with training crops | 48.3% | 37.0% |
+| PTB-XL | 1D ResNet | 40.3% | 38.8% |
+| PTB-XL | 1D ResNet with training crops | 38.4% | 42.1% |
+
+The 40-epoch CNN improved the clean top-1 result on both datasets. On PTB-XL, adaptive S-norm further reduced test FRR. The ResNet and crop arms were evaluated on the validation screen.
+
+### Reproduce the encoder and score search
+
+Use the prepared directory and whole-record checkpoint for the same split. For Heartprint use `aam_aug_cross_session`. For PTB-XL use `aam_aug`. The output path must be new for each run.
+
+```bash
+prepared=runs/final/repeats/heartprint/split-42/prepared
+base=runs/session-quality/heartprint/split-42/aam_aug_cross_session
+out=runs/encoder-search/heartprint/split-42
+
+python -m ecg.study_encoder_search "$prepared" "$base" --out "$out/frozen.json" --device cpu
+python -m ecg.study_encoder_search "$prepared" "$base" --out "$out/cnn-40.json" --train cnn --epochs 40 --device mps
+python -m ecg.study_score_norm "$prepared" "$out/cnn-40" --out "$out/adaptive-s-norm-40.json" --device mps
+```
+
+For the matched 20-epoch comparison, pass `--train cnn --epochs 20`. For the screen, pass `--train cnn-crops`, `--train resnet` or `--train resnet-crops` with 20 epochs. Trained checkpoints are saved beside their metrics. The window manifests record each source record, split role and sample range. The crop arms also save the actual crops used in each epoch.
+
+The offline demo also passed on both datasets with the split-42, 40-epoch CNN configured for four-second window pooling. The score normalization results use the experimental scorer and its training cohort.
+
 ## Reproduce the final study
 
 Prepare data and seed-42 splits using [README.md](README.md). Run baseline known and unseen fits for Heartprint and PTB-XL and augmented unseen fits for both, placing them in the reference directories documented in [RESULTS.md](RESULTS.md) and [ROBUSTNESS.md](ROBUSTNESS.md).

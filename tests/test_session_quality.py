@@ -3,7 +3,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from ecg.neural import ECGEncoder, encode_checkpoint, encode_signals
+from ecg.neural import ECGEncoder, ECGResNet, encode_checkpoint, encode_signals
 from ecg.study_features import window_bounds
 from ecg.study_learning import cross_session_candidates, cross_session_loss
 from ecg.study_session_quality import matched_enrollment
@@ -57,3 +57,16 @@ def test_window_checkpoint_matches_mean_of_normalized_windows(tmp_path):
     metadata = dict(participants=["a", "b"], embedding_size=64, batch_size=32, fixed_window_pooling=True)
     actual = encode_checkpoint(checkpoint, [signal], metadata)
     np.testing.assert_allclose(actual, expected[None, :], atol=1e-6)
+
+
+def test_resnet_checkpoint_keeps_embeddings_when_other_records_need_padding(tmp_path):
+    torch.manual_seed(42)
+    model = ECGResNet(2)
+    checkpoint = tmp_path / "model.pt"
+    torch.save(model.state_dict(), checkpoint)
+    short = np.sin(np.linspace(0, 40, 301)).astype(np.float32)
+    long = np.cos(np.linspace(0, 90, 999)).astype(np.float32)
+    meta = dict(participants=["a", "b"], embedding_size=64, batch_size=32, backbone="resnet")
+    single = encode_checkpoint(checkpoint, [short], meta)
+    batch = encode_checkpoint(checkpoint, [short, long], meta)
+    np.testing.assert_allclose(single[0], batch[0], atol=1e-6)

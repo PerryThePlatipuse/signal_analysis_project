@@ -43,6 +43,10 @@ On the three held-out participant splits, AAM with noise augmentation and window
 
 At the threshold set on clean validation for a target FAR of 1%, the whole-record Heartprint AAM model with cross-session training returned **39.0% FRR at 0.66% FAR**. Windowed AAM on PTB-XL returned **32.8% FRR at 1.02% FAR**. In the matched Heartprint enrollment trial, replacing one of two S1 reference recordings with a recording from S2 lowered windowed AAM EER from 12.3% to 10.5% on S3. [Full results and reproduction commands](STUDY.md#aam-and-cross-session-follow-up)
 
+## Encoder and score search
+
+The 40-epoch CNN on Apple MPS improved mean clean top-1 to **77.6%** on Heartprint with validation-selected window pooling and **56.3%** on PTB-XL with four-second windows and adaptive S-norm. The respective mean EERs were **9.9%** and **7.9%**. Selecting by validation FRR at a target FAR of 1% yielded test FRRs of **31.6%** on Heartprint and **24.6%** on PTB-XL, at observed FARs of 0.71% and 1.01%. The compact ResNet variants ranked below the CNN on the first validation split of each dataset. [Results and experiment settings](STUDY.md#encoder-and-score-search)
+
 Heartprint's [dataset paper](https://doi.org/10.3390/data7100141) motivates comparisons across widely separated sessions. [Pinto and Cardoso](https://github.com/jtrpinto/xECG) investigate how the importance of ECG regions changes with acquisition setting and gallery size. Our experiments use whole-record decisions, including the windowed comparisons.
 
 See the [reproduction instructions](README.md), [experimental protocol](PROTOCOL.md), [full baseline results](RESULTS.md), [robustness results](ROBUSTNESS.md), and [final controlled experiments](STUDY.md). The repository contains code and aggregate results. The original datasets are available from their publishers.

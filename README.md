@@ -126,6 +126,8 @@ python -m jupyter lab ECG_Biometrics.ipynb
 
 [Сравнение AAM, окон и обучения между сессиями](STUDY.md#aam-and-cross-session-follow-up) включает результаты на трёх разбиениях по людям. [Команды повторного запуска](STUDY.md#reproduce-the-follow-up) сохраняют модели и метрики в `runs/session-quality/`.
 
+[Сравнение энкодеров, длины окон и нормализации оценок](STUDY.md#encoder-and-score-search) включает обучение на Apple MPS. [Команды запуска](STUDY.md#reproduce-the-encoder-and-score-search) сохраняют результаты в `runs/encoder-search/`.
+
 ## Работа в команде
 
 - Работайте в отдельных коротких Git-ветках. Код источников и подготовки находится в `ecg/sources.py` и `ecg/preprocess.py`, протокол в `ecg/splits.py`, модели в `ecg/classical.py` и `ecg/neural.py`.

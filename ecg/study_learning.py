@@ -78,7 +78,7 @@ def cross_session_loss(left, right, labels):
 
 
 def fit_supervised(examples, classes, device, epochs, seed, *, head="linear", augment=False,
-                   nuisance=None, initial=None, batch_size=32, sessions=None):
+                   nuisance=None, initial=None, batch_size=32, sessions=None, crop_samples=None, crop_log=None):
     torch.manual_seed(seed)
     model = (ECGEncoder(classes) if initial is None else copy.deepcopy(initial)).to(device).train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
@@ -87,6 +87,17 @@ def fit_supervised(examples, classes, device, epochs, seed, *, head="linear", au
     candidates = cross_session_candidates(examples, sessions) if sessions is not None else None
     pair_rng = np.random.default_rng(seed + 2)
     pair_noise_rng = np.random.default_rng(seed + 3)
+    crop_rng = np.random.default_rng(seed + 4)
+    pair_crop_rng = np.random.default_rng(seed + 5)
+
+    def crop(signal, index, rng, role):
+        if crop_samples is None:
+            return signal
+        width = min(len(signal), int(rng.integers(crop_samples[0], crop_samples[1] + 1)))
+        start = int(rng.integers(len(signal) - width + 1))
+        if crop_log is not None:
+            crop_log.append(dict(epoch=epoch, index=index, role=role, start=start, stop=start + width))
+        return signal[start:start + width]
 
     def batch_with_noise(batch_ids):
         waveforms = [(augment_training(x, noise_rng) if augment else x, y)
@@ -94,13 +105,19 @@ def fit_supervised(examples, classes, device, epochs, seed, *, head="linear", au
         if nuisance:
             waveforms = [(extra_noise(x, nuisance, extra_rng) if extra_rng.random() < 0.5 else x, y)
                          for x, y in waveforms]
+        if crop_samples is not None:
+            waveforms = [(crop(x, index, crop_rng, "anchor"), label)
+                         for index, (x, label) in zip(batch_ids, waveforms)]
         if candidates is None:
             return collate(waveforms), None
         positives = []
         for index in batch_ids:
             other_session = candidates[index][pair_rng.integers(len(candidates[index]))]
-            signal, label = examples[other_session[pair_rng.integers(len(other_session))]]
-            positives.append((augment_training(signal, pair_noise_rng) if augment else signal, label))
+            partner = other_session[pair_rng.integers(len(other_session))]
+            signal, label = examples[partner]
+            if augment:
+                signal = augment_training(signal, pair_noise_rng)
+            positives.append((crop(signal, partner, pair_crop_rng, "positive"), label))
         return collate(waveforms), collate(positives)[:2]
 
     loader = DataLoader(range(len(examples)), batch_size=batch_size, shuffle=True, collate_fn=batch_with_noise,

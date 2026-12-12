@@ -41,6 +41,43 @@ class ECGEncoder(nn.Module):
         return self.classifier(self.encode(signal, lengths))
 
 
+class ECGResidualBlock(nn.Module):
+    def __init__(self, channels, dilation):
+        super().__init__()
+        self.local = nn.Conv1d(channels, channels // 2, 5, padding=2)
+        self.context = nn.Conv1d(channels, channels // 2, 5, padding=2 * dilation, dilation=dilation)
+        self.mix = nn.Conv1d(channels, channels, 1)
+        self.norm = nn.LayerNorm(channels)
+
+    def forward(self, inputs, keep):
+        features = torch.cat((self.local(inputs), self.context(inputs)), dim=1).relu()
+        residual = self.norm(self.mix(features).transpose(1, 2)).transpose(1, 2)
+        return (inputs + residual).relu() * keep
+
+
+class ECGResNet(nn.Module):
+    def __init__(self, classes, embedding_size=64):
+        super().__init__()
+        channels = 24
+        self.stem = nn.Conv1d(1, channels, 15, stride=4, padding=7)
+        self.blocks = nn.ModuleList(ECGResidualBlock(channels, dilation) for dilation in (2, 4, 8))
+        self.projection = nn.Linear(2 * channels, embedding_size)
+        self.classifier = nn.Linear(embedding_size, classes)
+
+    def encode(self, signal, lengths):
+        values = self.stem(signal[:, None, :]).relu()
+        lengths = (lengths + 3) // 4
+        keep = (torch.arange(values.shape[-1], device=values.device)[None, :] < lengths[:, None])[:, None, :]
+        values = values * keep
+        for block in self.blocks:
+            values = block(values, keep)
+        average = values.sum(dim=-1) / lengths[:, None]
+        return self.projection(torch.cat((average, values.amax(dim=-1)), dim=1))
+
+
+ENCODERS = {"cnn": ECGEncoder, "resnet": ECGResNet}
+
+
 def collate(batch):
     arrays, targets = zip(*batch)
     lengths = torch.tensor([len(array) for array in arrays])
@@ -68,8 +105,9 @@ def encode_signals(model, signals, device, batch_size):
     return np.concatenate(encoding)
 
 
-def fixed_window_bounds(signal):
-    width, hop = 2 * SAMPLE_RATE, SAMPLE_RATE
+def fixed_window_bounds(signal, seconds=2):
+    width = round(seconds * SAMPLE_RATE)
+    hop = width // 2
     last = max(0, len(signal) - width)
     starts = sorted(set(range(0, last + 1, hop)) | {last})
     return [(start, min(len(signal), start + width)) for start in starts]
@@ -84,12 +122,14 @@ def pool_window_embeddings(encoded, offsets):
 
 
 def encode_checkpoint(path, signals, metadata):
-    model = ECGEncoder(len(metadata["participants"]), metadata["embedding_size"])
+    encoder = ENCODERS[metadata.get("backbone", "cnn")]
+    model = encoder(len(metadata["participants"]), metadata["embedding_size"])
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
     device = torch.device("cpu")
     batch_size = metadata["batch_size"]
     if metadata.get("fixed_window_pooling"):
-        groups = [[signal[start:stop] for start, stop in fixed_window_bounds(signal)] for signal in signals]
+        seconds = metadata.get("window_seconds", 2)
+        groups = [[signal[start:stop] for start, stop in fixed_window_bounds(signal, seconds)] for signal in signals]
         encoded = encode_signals(model, [window for group in groups for window in group], device, batch_size)
         return pool_window_embeddings(encoded, np.r_[0, np.cumsum([len(group) for group in groups])])
     return encode_signals(model, signals, device, batch_size)
