@@ -1,5 +1,5 @@
 # ECG as a Biometric Signature
 
-Upload `main.tex` and the `assets/` directory to Overleaf and compile `main.tex` with XeLaTeX. For a local build, run `latexmk -xelatex main.tex`.
+[PowerPoint poster](ECG_Research_Poster_Template.pptx) is the course-template version (90 × 120 cm). The two frames beside the wiring diagram are for the electronics photo and a screenshot of the live demo.
 
-The poster is landscape A1 (841 × 594 mm). Add the electronics photo as `assets/electronics.jpg` and the interface screenshot as `assets/live-demo.png`. To use different filenames, edit the image paths near the top of `main.tex`. The two frames stay empty until their images are present.
+The [A1 PDF](ECG_Research_Poster_LaTeX.pdf) is the earlier layout. To build it locally, run `latexmk -xelatex main.tex` from this directory. The LaTeX source looks for `assets/electronics.jpg` and `assets/live-demo.png` when filling the image frames.

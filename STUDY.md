@@ -1,8 +1,6 @@
-# Final ECG experiments
+# ECG experiments
 
-This addendum extends the [original benchmark](RESULTS.md) and [stress test](ROBUSTNESS.md).
-The historical and final experiments label their protocols and thresholds separately.
-One decision always corresponds to one original recording, including the windowed comparisons.
+The [first benchmark](RESULTS.md) used one split and sampled impostor claims. Here we repeat the tests across splits, score all claims in the low-FAR runs and compare changes to the encoder. Each decision uses one original recording, including when we pool several windows.
 
 ## Reproducibility
 
@@ -119,7 +117,7 @@ The RR control uses median and standard deviation of valid RR intervals plus a m
 
 ### Angular margin and contrastive pretraining
 
-Lectures 21–22 compare linear cross-entropy, cosine cross-entropy and AAM with the same waveform CNN and split. AAM uses scale 30 and angular margin 0.2 rad. The table gives means across training seeds 42–44 and scores all impostor pairs.
+We compared linear cross-entropy, cosine cross-entropy and AAM with the same waveform CNN and split. AAM uses scale 30 and angular margin 0.2 rad. The table gives means across training seeds 42–44 and scores all impostor pairs.
 
 | Objective | Top-1 | EER | FAR | FRR |
 | --- | --- | --- | --- | --- |
@@ -127,7 +125,7 @@ Lectures 21–22 compare linear cross-entropy, cosine cross-entropy and AAM with
 | Cosine CE | 66.3% | 12.0% | 12.5% | 11.7% |
 | AAM | 73.7% | 11.3% | 11.3% | 11.2% |
 
-For lectures 23–24, pretrain using two independently perturbed views of each training recording. The other recordings in the batch supply negatives. Identity labels enter only in fine-tuning. The 20-epoch supervised baseline uses all 842 labeled records. Each fine-tuning run uses five epochs. The low-label arms use the same 119 records, one per training identity.
+Contrastive pretraining uses two independently perturbed views of a training recording and negatives from the rest of the batch. We use identity labels at fine-tuning. The supervised baseline uses all 842 labels for 20 epochs. The low-label comparison uses 119 records, one per identity, for five epochs.
 
 | Encoder | Top-1 | EER |
 | --- | --- | --- |
@@ -307,6 +305,28 @@ python -m ecg.study_score_norm "$prepared" "$out/cnn-40" --out "$out/adaptive-s-
 For the matched 20-epoch comparison, pass `--train cnn --epochs 20`. For the screen, pass `--train cnn-crops`, `--train resnet` or `--train resnet-crops` with 20 epochs. Trained checkpoints are saved beside their metrics. The window manifests record each source record, split role and sample range. The crop arms also save the actual crops used in each epoch.
 
 The offline demo also passed on both datasets with the split-42, 40-epoch CNN configured for four-second window pooling. The score normalization results use the experimental scorer and its training cohort.
+
+## ECG foundation models
+
+We tested ECGFounder 1-lead (10 s at 500 Hz, 1–30 Hz band-pass and a z-score per window) and HuBERT-ECG Small (5 s at 100 Hz, one channel scaled to [−1, 1]). Each encoder reads windows with a half-window hop and pools them to one vector per recording. HuBERT-ECG was tested on Heartprint because PTB-XL is listed among its pretraining sources. [ECGFounder checkpoint](https://huggingface.co/PKUDigitalHealth/ECGFounder/blob/6edba00d47b9600b04413d0cda4823309fe17002/1_lead_ECGFounder.pth) · [HuBERT-ECG checkpoint](https://huggingface.co/Edoardo-Coppola/hubert-ecg-small/blob/eca1c5a/model.safetensors) · [HuBERT-ECG paper](https://www.medrxiv.org/content/10.1101/2024.11.14.24317328v1.full)
+
+The three splits match the CNN study (42–44). We tested cosine similarity with optional centering on train and adaptive S-norm with 10, 30 or 60 training identities. For HuBERT we tried the last layer and layer 4. We then trained a linear 64-D AAM projection for 40 epochs on Apple MPS. On Heartprint we also paired recordings from different sessions during training. The noisy-training arm added one view per training recording with 20–50% RMS band-limited noise. The original weights stayed frozen.
+
+Top-1 and EER use the configuration selected by validation top-1. Test FRR and FAR use the configuration selected by validation FRR at a target FAR of 1% on clean validation. Noise top-1 uses the same queries and 50% RMS noise as the CNN comparison.
+
+| Dataset | Encoder | Adaptation | Clean top-1 | EER | Test FRR / FAR | Noisy top-1 |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Heartprint | ECGFounder | Frozen | 57.2% | 14.8% | 61.3% / 0.85% | 12.3% |
+| Heartprint | ECGFounder | AAM, clean training | 74.0% | 8.9% | 35.8% / 0.65% | 11.3% |
+| Heartprint | ECGFounder | AAM, noisy training | 74.6% | 9.9% | 36.8% / 0.70% | 54.9% |
+| Heartprint | HuBERT-ECG | Frozen | 55.4% | 17.0% | 56.0% / 0.91% | 3.2% |
+| Heartprint | HuBERT-ECG | AAM, clean training | 70.6% | 10.8% | 41.8% / 0.99% | 4.4% |
+| Heartprint | HuBERT-ECG | AAM, noisy training | 72.1% | 10.7% | 38.4% / 0.72% | 45.4% |
+| PTB-XL | ECGFounder | Frozen | 33.3% | 16.7% | 49.7% / 1.02% | 3.5% |
+| PTB-XL | ECGFounder | AAM, clean training | 32.9% | 16.7% | 47.7% / 1.01% | 5.3% |
+| PTB-XL | ECGFounder | AAM, noisy training | 40.7% | 12.7% | 39.2% / 0.98% | 20.4% |
+
+On clean Heartprint, ECGFounder with a projection trained on clean recordings lowered EER from the CNN's 9.9% to 8.9%. At the low-FAR threshold its false rejection rate was higher (35.8% vs. 31.6%). The adapted models still ranked fewer noisy queries correctly than the task-trained CNN.
 
 ## Reproduce the final study
 

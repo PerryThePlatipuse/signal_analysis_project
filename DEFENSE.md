@@ -6,13 +6,11 @@
 | --- | --- | --- |
 | 0:00–0:45 | Research question | Can a single-lead recording identify a person across sessions and verify a claimed identity? |
 | 0:45–2:15 | Protocol | Original recording as the unit, separate sessions, and unseen people kept out of training. |
-| 2:15–4:20 | Representations | PCA and 1D-CNN on the same queries. Explain the three-way angular-margin comparison from lectures 21–22. |
-| 4:20–6:10 | Results and errors | Compare noise conditions and explain why the same verification threshold rejects many genuine records. |
+| 2:15–4:20 | Models | Show what PCA and the CNN take as input. Explain what the angular margin changes during training. |
+| 4:20–6:10 | Results | Compare the CNN with ECGFounder and HuBERT-ECG. Explain the difference between lower EER and fewer false rejections at 1% validation FAR. |
 | 6:10–8:40 | Demonstration | Show a genuine claim, a different claimed identity, and a poor signal that asks for another recording. |
-| 8:40–9:30 | Conclusion | Show what transfers across people and what gets worse across acquisition settings. |
-| 9:30–10:00 | Buffer | Reserve time for capture startup and transitions. |
-
-Assign each part to a team member and write down who contributed data, model, evaluation, and demo work. The individual reflections should use each member’s own account and one concrete decision they changed based on evidence.
+| 8:40–9:30 | Conclusion | State what worked on held-out people and what still needs testing on the prototype. |
+| 9:30–10:00 | Buffer | Extra time for the demo. |
 
 ## Offline playback
 
@@ -21,9 +19,7 @@ python -m ecg.demo replay data/prepared/heartprint \
   --model-run runs/robustness/heartprint/cnn-aug --target-far 0.01
 ```
 
-The playback uses separate Heartprint validation and test cohorts. It selects two illustrative cases and adds a simulated flat capture for the quality check. Read out the full-cohort error rates before or after showing the selected cases.
-
-Keep the deck and poster open locally before presenting. The checked-in notebook includes plots from the reference run. To regenerate from those artifacts, set the notebook mode to reference. Smoke mode recomputes a small Heartprint experiment.
+Replay shows two Heartprint cases and a flat signal that triggers a retry. Show the test-cohort error rates alongside these cases.
 
 ## Serial acquisition rehearsal
 
@@ -47,7 +43,7 @@ python -m ecg.demo score data/demo/gallery data/demo/queries/trial.txt \
 
 Set the calibrated_threshold shell variable to the threshold returned by calibration. Score a second identity claiming person-a, then try a disconnected or noisy capture. A poor recording should prompt a repeat. The plot is local and can contain participant data. The few examples shown on stage cannot establish a test FAR.
 
-Until the board is connected, use the verified serial emulation and offline playback. With the board present, check the sample rate against timestamps or a fixed clock, successful capture after reconnect, signal quality, and both outcomes. The CPU runner and POSIX serial emulator have been verified. On Windows, provide one-column text files to scoring and calibration.
+So far we have checked replay on CPU and serial input on a POSIX pseudo-terminal. The AD8232 + ESP32-C3 setup still needs a capture and calibration test. On Windows, score and calibrate from one-column text files.
 
 ## Questions to prepare for
 
