@@ -1,0 +1,7 @@
+.venv/
+.venv-analysis/
+models/
+ecg-demo-cnn/model.pt
+__pycache__/
+*.pyc
+.DS_Store
