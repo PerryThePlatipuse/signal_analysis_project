@@ -1,0 +1,8 @@
+[project]
+name = "ecg-signal-analysis"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+analysis = ["numpy>=2,<3", "scipy>=1.12,<2", "torch>=2.6,<3"]
