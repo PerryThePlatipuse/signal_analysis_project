@@ -11,8 +11,9 @@ import threading
 import time
 import tty
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+from ecg_studio.page import load_page
 
 parser = argparse.ArgumentParser(description='ECG Studio USB bridge')
 parser.add_argument('--port', help='Serial port (default: first /dev/cu.usbmodem*)')
@@ -61,8 +62,7 @@ def reader():
             except ValueError:
                 pass
 threading.Thread(target=reader, daemon=True).start()
-header = Path(__file__).parent / 'firmware/ECG_StickS3/page.h'
-page = header.read_text().split('R"PAGE(', 1)[1].rsplit(')PAGE";', 1)[0].encode()
+page = load_page().encode()
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, content, mime):

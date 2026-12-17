@@ -3,8 +3,6 @@
 .studio-panel { margin-top: 18px; padding: 24px; }
 .studio-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .studio-heading h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; }
-.studio-heading p { max-width: 720px; margin: 0; color: var(--muted); line-height: 1.55; }
-.studio-badge { border: 1px solid #cee5d7; border-radius: 99px; background: #eff8f2; color: #326c54; padding: 6px 11px; font-size: 12px; font-weight: 600; }
 .studio-model { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .studio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 21px; }
 .studio-box { min-width: 0; background: #f8faf8; border: 1px solid #e0e9e3; border-radius: 12px; padding: 18px; }
@@ -29,25 +27,105 @@
 @media (max-width: 720px) { .studio-grid { grid-template-columns: 1fr; } .studio-panel { padding: 18px; } }
 </style>
 <section class="card studio-panel" id="analysis-studio" data-token="__TOKEN__">
-  <div class="studio-heading"><div><h2>База и анализ</h2><p>Сохраняйте измерения и сравнивайте новый сигнал с записями в базе. Модель работает на этом компьютере.</p></div><label class="studio-model">Модель сравнения<select id="model-select" aria-label="Модель сравнения"><option value="cnn">CNN · Heartprint</option><option value="founder">ECGFounder</option></select></label></div>
-  <div class="studio-grid">
-    <div class="studio-box"><h3>Папка базы</h3><p>Укажите полный путь к существующей или новой папке.</p><div class="studio-field"><input id="db-path" aria-label="Путь к папке базы" placeholder="/Users/имя/ECG-Database"><button class="secondary" id="db-open">Подключить</button></div><p class="studio-subtle studio-path" id="db-status"></p><h3>Люди в базе</h3><div id="people-list" class="studio-list"></div></div>
-    <div class="studio-box"><h3>Добавить измерение</h3><p>Остановите запись, затем выберите человека или создайте нового. Нужно не менее 10 секунд.</p><select id="person-select" class="studio-select" aria-label="Человек"><option value="">Новый человек</option></select><div class="studio-field"><input id="person-name" aria-label="Имя нового человека" placeholder="Имя или псевдоним"><button id="enroll">Сохранить в базу</button></div><p class="studio-subtle">Рекомендуется несколько записей каждого человека в разные сеансы.</p></div>
-    <div class="studio-box"><h3>Сравнить с базой</h3><p>Покажем самых похожих людей. Для вывода «совпадение не найдено» сначала нужен порог, проверенный на ваших записях.</p><div class="studio-stack"><button id="identify">Сравнить сигнал</button><div class="studio-field"><input id="score-threshold" type="number" min="-1" max="1" step="0.001" placeholder="Проверенный порог (необязательно)" aria-label="Проверенный порог совпадения"></div></div><p class="studio-subtle">Порог подбирается отдельно для каждой модели и устройства.</p><div id="analysis-result" class="studio-result" aria-live="polite" hidden></div></div>
-    <div class="studio-box"><h3>Источник сигнала</h3><p>По умолчанию используется текущая запись из вкладки. Можно выбрать ранее сохранённый CSV ECG Studio.</p><label class="studio-file">Загрузить CSV <input id="import-csv" type="file" accept=".csv,text/csv"></label><p class="studio-subtle" id="source-status">Источник: текущая запись</p><button class="secondary" id="clear-import" hidden>Использовать текущую запись</button></div>
+  <div class="studio-heading">
+    <h2>База и анализ</h2>
+    <label class="studio-model">Модель сравнения
+      <select id="model-select" aria-label="Модель сравнения">
+        <option value="cnn">CNN · Heartprint</option>
+        <option value="founder">ECGFounder</option>
+      </select>
+    </label>
   </div>
+
+  <div class="studio-grid">
+    <div class="studio-box">
+      <h3>Папка базы</h3>
+      <div class="studio-field">
+        <input id="db-path" aria-label="Путь к папке базы" placeholder="/Users/имя/ECG-Database">
+        <button class="secondary" id="db-open">Подключить</button>
+      </div>
+      <p class="studio-subtle studio-path" id="db-status"></p>
+      <h3>Люди в базе</h3>
+      <div id="people-list" class="studio-list"></div>
+    </div>
+
+    <div class="studio-box">
+      <h3>Добавить измерение</h3>
+      <p>Запись от 10 секунд.</p>
+      <select id="person-select" class="studio-select" aria-label="Человек">
+        <option value="">Новый человек</option>
+      </select>
+      <div class="studio-field">
+        <input id="person-name" aria-label="Имя нового человека" placeholder="Имя или псевдоним">
+        <button id="enroll">Сохранить в базу</button>
+      </div>
+    </div>
+
+    <div class="studio-box">
+      <h3>Сравнить с базой</h3>
+      <div class="studio-stack">
+        <button id="identify">Сравнить сигнал</button>
+        <div class="studio-field">
+          <input id="score-threshold" type="number" min="-1" max="1" step="0.001" placeholder="Проверенный порог (необязательно)" aria-label="Проверенный порог совпадения">
+        </div>
+      </div>
+      <p class="studio-subtle">Порог подбирается отдельно для каждой модели и устройства.</p>
+      <div id="analysis-result" class="studio-result" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="studio-box">
+      <h3>Источник сигнала</h3>
+      <label class="studio-file">Загрузить CSV
+        <input id="import-csv" type="file" accept=".csv,text/csv">
+      </label>
+      <p class="studio-subtle" id="source-status">Источник: текущая запись</p>
+      <button class="secondary" id="clear-import" hidden>Использовать текущую запись</button>
+    </div>
+  </div>
+
   <div class="studio-box" style="margin-top:14px">
     <h3>Графики из базы</h3>
-    <p>Выберите запись из базы и добавьте для сравнения текущий сигнал, CSV или запись другого человека.</p>
-    <div class="studio-field"><select id="graph-person" aria-label="Выберите человека"><option value="">Выберите человека</option></select><select id="graph-recording" aria-label="Выберите запись"><option value="">Выберите запись</option></select><button class="secondary" id="graph-load">Показать график</button></div>
+    <div class="studio-field">
+      <select id="graph-person" aria-label="Выберите человека"><option value="">Выберите человека</option></select>
+      <select id="graph-recording" aria-label="Выберите запись"><option value="">Выберите запись</option></select>
+      <button class="secondary" id="graph-load">Показать график</button>
+    </div>
     <div id="graph-view" hidden>
-      <div class="studio-field" style="margin-top:14px"><select id="graph-source" aria-label="Сигнал для сравнения"><option value="none">Без наложения</option><option value="current">Текущая запись или CSV</option><option value="database">Другая запись из базы</option></select><button class="secondary" id="graph-current-refresh" hidden>Обновить сигнал</button></div>
-      <div class="studio-field" id="graph-compare-controls" hidden style="margin-top:10px"><select id="graph-compare-person" aria-label="Выберите человека для сравнения"><option value="">Выберите человека</option></select><select id="graph-compare-recording" aria-label="Выберите запись для сравнения"><option value="">Выберите запись</option></select><button class="secondary" id="graph-compare-load">Добавить для сравнения</button></div>
-      <div class="filters"><label class="filter"><input type="checkbox" id="graph-ecg-filter" checked> ЭКГ · Баттерворт 0,5–40 Гц</label><label class="filter"><input type="checkbox" id="graph-highpass"> Убрать дрейф · 0,5 Гц</label><label class="filter"><input type="checkbox" id="graph-lowpass"> Уменьшить шум · 35 Гц</label><label class="filter"><input type="checkbox" id="graph-notch"> Сетевая помеха · 50 Гц</label></div>
-      <div class="timeline"><label for="graph-window">Окно записи</label><input id="graph-window" type="range" min="0" max="0" value="0" step="0.1"><output id="graph-window-label">0 с</output></div>
-      <div class="timeline"><label for="graph-shift">Сдвиг синего сигнала</label><input id="graph-shift" type="range" min="-2" max="2" step="0.004" value="0" disabled aria-label="Сдвиг синего сигнала в секундах"><output id="graph-shift-label" for="graph-shift">0.000 с</output><button id="graph-shift-reset" class="secondary" type="button" disabled>Сбросить сдвиг</button><span class="hint">Минус — влево, плюс — вправо</span></div>
+      <div class="studio-field" style="margin-top:14px">
+        <select id="graph-source" aria-label="Сигнал для сравнения">
+          <option value="none">Без наложения</option>
+          <option value="current">Текущая запись или CSV</option>
+          <option value="database">Другая запись из базы</option>
+        </select>
+        <button class="secondary" id="graph-current-refresh" hidden>Обновить сигнал</button>
+      </div>
+      <div class="studio-field" id="graph-compare-controls" hidden style="margin-top:10px">
+        <select id="graph-compare-person" aria-label="Выберите человека для сравнения"><option value="">Выберите человека</option></select>
+        <select id="graph-compare-recording" aria-label="Выберите запись для сравнения"><option value="">Выберите запись</option></select>
+        <button class="secondary" id="graph-compare-load">Добавить для сравнения</button>
+      </div>
+      <div class="filters">
+        <label class="filter"><input type="checkbox" id="graph-ecg-filter" checked> ЭКГ · Баттерворт 0,5–40 Гц</label>
+        <label class="filter"><input type="checkbox" id="graph-highpass"> Убрать дрейф · 0,5 Гц</label>
+        <label class="filter"><input type="checkbox" id="graph-lowpass"> Уменьшить шум · 35 Гц</label>
+        <label class="filter"><input type="checkbox" id="graph-notch"> Сетевая помеха · 50 Гц</label>
+      </div>
+      <div class="timeline">
+        <label for="graph-window">Окно записи</label>
+        <input id="graph-window" type="range" min="0" max="0" value="0" step="0.1">
+        <output id="graph-window-label">0 с</output>
+      </div>
+      <div class="timeline">
+        <label for="graph-shift">Сдвиг синего сигнала</label>
+        <input id="graph-shift" type="range" min="-2" max="2" step="0.004" value="0" disabled aria-label="Сдвиг синего сигнала в секундах">
+        <output id="graph-shift-label" for="graph-shift">0.000 с</output>
+        <button id="graph-shift-reset" class="secondary" type="button" disabled>Сбросить сдвиг</button>
+      </div>
       <canvas id="database-plot" style="width:100%;height:230px" aria-label="Графики сигналов"></canvas>
-      <p class="studio-subtle"><span style="color:#bc302d">●</span> <span id="graph-base-name" data-i18n-ignore></span> &nbsp; <span id="graph-compare-legend" hidden><span style="color:#215fbe">●</span> <span id="graph-compare-name" data-i18n-ignore></span></span></p>
+      <p class="studio-subtle">
+        <span style="color:#bc302d">●</span> <span id="graph-base-name" data-i18n-ignore></span>
+        <span id="graph-compare-legend" hidden> &nbsp; <span style="color:#215fbe">●</span> <span id="graph-compare-name" data-i18n-ignore></span></span>
+      </p>
       <p class="studio-subtle">Сигналы масштабируются отдельно.</p>
     </div>
   </div>

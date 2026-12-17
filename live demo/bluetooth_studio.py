@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Serve the device interface from localhost for Chrome Web Bluetooth."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-import webbrowser
+from ecg_studio.page import load_page
 
-header = Path(__file__).parent / 'firmware/ECG_StickS3/page.h'
-page = header.read_text().split('R"PAGE(', 1)[1].rsplit(')PAGE";', 1)[0].encode()
+page = load_page().encode()
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
