@@ -1,7 +1,5 @@
 """All-pair verification and error analysis on the reference run."""
 
-import argparse
-import json
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -134,18 +132,3 @@ def audit(prepared: Path, benchmark: Path, target_far: float):
                           "session_errors": session_errors(prepared, records, unseen, dataset),
                           "later_calibration": later_calibration(prepared, records, known)}
     return result
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("benchmark", type=Path, help="directory with known and unseen model runs")
-    parser.add_argument("--target-far", type=float, default=0.01)
-    args = parser.parse_args()
-    if not 0 < args.target_far < 1:
-        parser.error("--target-far must be between 0 and 1")
-    print(json.dumps(audit(args.prepared, args.benchmark, args.target_far), indent=2, allow_nan=False))
-
-
-if __name__ == "__main__":
-    main()

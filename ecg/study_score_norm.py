@@ -1,16 +1,13 @@
 """Evaluate adaptive score normalization with a training-only reference cohort."""
 
-import argparse
 import hashlib
-import json
 from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from ecg.evaluate import load_embeddings, normalize_embeddings
-from ecg.neural import ENCODERS, encode_signals, select_device
+from ecg.neural import ENCODERS, encode_signals
 from ecg.study_encoder_search import (
     NOISE_SEED, TARGET_FAR, blend, choose_on_validation, evaluate_pairs, load_inputs, window_vectors,
     write_window_manifest,
@@ -92,22 +89,3 @@ def evaluate(prepared, checkpoint, device, manifest_path):
         "target_far": TARGET_FAR, "noise_seed": NOISE_SEED, "device": str(device),
         "selected_on_validation": chosen, "results": scores,
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--device", default="cpu")
-    args = parser.parse_args()
-    if args.out.exists():
-        parser.error("--out must be a new file")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    report = evaluate(args.prepared, args.checkpoint, select_device(args.device),
-                      args.out.with_suffix(".windows.csv.gz"))
-    args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

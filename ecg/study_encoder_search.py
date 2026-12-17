@@ -1,18 +1,14 @@
 """Screen ECG window lengths and encoder variants on held-out participants."""
 
-import argparse
 import csv
 import gzip
-import hashlib
-import json
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from ecg.augment import perturb, query_rng
 from ecg.evaluate import load_embeddings, normalize_embeddings
-from ecg.neural import ENCODERS, encode_signals, fixed_window_bounds, pool_window_embeddings, select_device
+from ecg.neural import ENCODERS, encode_signals, fixed_window_bounds, pool_window_embeddings
 from ecg.preprocess import SAMPLE_RATE, load_prepared, write_csv
 from ecg.splits import indices
 from ecg.study_learning import fit_supervised
@@ -131,7 +127,7 @@ def train_variant(records, waveforms, train, meta, variant, epochs, seed, device
     return model, metadata, crop_log
 
 
-def run(prepared, checkpoint, out, device, variant, epochs, seed):
+def run(prepared, checkpoint, out, device, variant, epochs, seed, *, widths=None, weights=None):
     records, waveforms, roles, noise = load_inputs(prepared)
     _, meta = load_embeddings(checkpoint, "cnn", "unseen", records, roles["train"])
     crop_log = None
@@ -145,8 +141,10 @@ def run(prepared, checkpoint, out, device, variant, epochs, seed):
     def encode(signals):
         return encode_signals(model, signals, device, meta["batch_size"])
 
-    widths = (2, 3, 4) if variant else WINDOW_SECONDS
-    weights = (0.5,) if variant else (0.25, 0.5, 0.75)
+    if widths is None:
+        widths = (2, 3, 4) if variant else WINDOW_SECONDS
+    if weights is None:
+        weights = (0.5,) if variant else (0.25, 0.5, 0.75)
     results = evaluate_encoder(records, waveforms, roles, noise, encode, widths, weights)
     write_window_manifest(out.with_suffix(".windows.csv.gz"), records, waveforms, roles, widths)
     if variant:
@@ -158,33 +156,3 @@ def run(prepared, checkpoint, out, device, variant, epochs, seed):
                 row["record_id"] = ids[row.pop("index")]
             write_csv(export / "train_crops.csv", crop_log)
     return results
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--device", default="cpu")
-    parser.add_argument("--train", choices=TRAINING_VARIANTS)
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=42)
-    args = parser.parse_args()
-    if args.epochs < 1:
-        parser.error("--epochs must be positive")
-    if args.out.exists() or (args.train and args.out.with_suffix("").exists()):
-        parser.error("--out must be a new file")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    device = select_device(args.device)
-    results = run(args.prepared, args.checkpoint, args.out, device, args.train, args.epochs, args.seed)
-    report = {
-        "split_sha256": hashlib.sha256((args.prepared / "unseen.csv").read_bytes()).hexdigest(),
-        "target_far": TARGET_FAR, "noise_seed": NOISE_SEED, "device": str(device),
-        "training": dict(variant=args.train, epochs=args.epochs, seed=args.seed) if args.train else None,
-        "selected_on_validation": choose_on_validation(results), "results": results,
-    }
-    args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

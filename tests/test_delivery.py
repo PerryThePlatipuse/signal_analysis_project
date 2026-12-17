@@ -1,4 +1,3 @@
-import json
 import os
 
 import numpy as np
@@ -6,7 +5,7 @@ import pytest
 from scipy.signal import resample_poly
 
 from ecg.classical import dtw_distance
-from ecg.notebook_cache import snapshot, valid_cache
+from ecg.provenance import snapshot
 from ecg.study_metrics import rates, threshold_for
 
 
@@ -35,16 +34,16 @@ def test_far_threshold_does_not_accept_a_tied_impostor_block_above_target():
     assert rates(scores, genuine, threshold) == {"far": 0.0, "frr": 0.0}
 
 
-def test_cached_run_invalidates_when_a_manifest_changes(tmp_path):
+def test_provenance_detects_a_changed_manifest(tmp_path):
     (tmp_path / "pyproject.toml").write_text("[project]\n")
     split = tmp_path / "unseen.csv"
     split.write_text("before")
-    manifest = tmp_path / "run.json"
     config = {"seed": 42}
-    manifest.write_text(json.dumps(snapshot(tmp_path, config, [], [split])))
-    assert valid_cache(manifest, tmp_path, config, [], [split])
+    before = snapshot(tmp_path, config, [split])
     split.write_text("after")
-    assert not valid_cache(manifest, tmp_path, config, [], [split])
+    after = snapshot(tmp_path, config, [split])
+    assert before["config"] == after["config"] == config
+    assert before["sha256"]["unseen.csv"] != after["sha256"]["unseen.csv"]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="The serial line reader supports POSIX")

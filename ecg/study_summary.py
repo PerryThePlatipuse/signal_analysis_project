@@ -1,11 +1,8 @@
 """Aggregate the verified final-study runs for the report and notebook."""
 
-import argparse
 import json
-from pathlib import Path
 from statistics import mean
 
-from ecg.notebook_cache import snapshot
 from ecg.study_repeats import CONDITIONS
 
 
@@ -26,11 +23,11 @@ def format_spread(item):
     return f"{item['mean']:.1%} [{item['min']:.1%}, {item['max']:.1%}]"
 
 
-def summarize(root):
+def summarize(root, split_seeds=SEEDS):
     repeats, differences, repeats_detail = [], [], []
     for dataset in DATASETS:
         repeat = root / "repeats" / dataset
-        axes = {"split": [(seed, 42) for seed in SEEDS], "initialization": [(42, seed) for seed in SEEDS]}
+        axes = {"split": [(seed, 42) for seed in split_seeds], "initialization": [(42, seed) for seed in split_seeds]}
         dataset_details = {}
         for axis, points in axes.items():
             methods = ("pca", "cnn", "cnn-aug") if axis == "split" else ("cnn", "cnn-aug")
@@ -58,7 +55,7 @@ def summarize(root):
                                     **{metric: format_spread(item) for metric, item in aggregates.items()},
                                     "numeric": aggregates})
         repeats_detail.extend(dataset_details.values())
-    losses = [load(root / "learning" / f"loss-{seed}.json") for seed in SEEDS]
+    losses = [load(root / "learning" / f"loss-{seed}.json") for seed in split_seeds]
     angular_loss = []
     for head in ("linear", "cosine", "aam"):
         data = [item["results"][head]["test"] for item in losses]
@@ -71,27 +68,3 @@ def summarize(root):
                                      **row["all_pairs"]["test"]})
     return {"repeats": repeats, "paired_top1": differences, "repeat_details": repeats_detail,
             "angular_loss": angular_loss, "operating_points": operating_points}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run_root", type=Path)
-    args = parser.parse_args()
-    run_root = args.run_root.absolute()
-    summary = summarize(run_root)
-    (run_root / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
-    checkout = Path.cwd()
-    prepared = [checkout / "data/prepared" / dataset / name
-                for dataset in DATASETS for name in ("records.csv", "signals.npz", "unseen.csv")]
-    repeat_paths = sorted([*run_root.glob("repeats/*/split-*/prepared/unseen.csv"),
-                           *run_root.glob("repeats/**/metrics.json"),
-                           *run_root.glob("repeats/**/training.json")])
-    config = {"split_seeds": list(SEEDS), "initialization_seeds": list(SEEDS),
-              "fixed_train_seed": 42, "fixed_split_seed": 42, "epochs": 20,
-              "conditions": CONDITIONS, "batch_size": 32, "device": "cpu"}
-    receipt = snapshot(checkout, config, [], [*prepared, *repeat_paths])
-    (run_root / "provenance.json").write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

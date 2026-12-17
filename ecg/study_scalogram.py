@@ -1,8 +1,5 @@
 """Compare a Morlet scalogram CNN with a raw-waveform CNN on the same split."""
 
-import argparse
-import json
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -11,7 +8,6 @@ from scipy.signal import fftconvolve
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from ecg.neural import select_device
 from ecg.preprocess import SAMPLE_RATE, load_prepared
 from ecg.splits import indices
 from ecg.study_metrics import all_pairs
@@ -81,23 +77,3 @@ def compare(prepared, raw_run, epochs, seed, device):
     return {"epochs": epochs, "seed": seed, "training_records": len(training),
             "cwt_2d": all_pairs(prepared, records, encoded, 0.01),
             "waveform_1d": all_pairs(prepared, records, raw, 0.01)}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("waveform_run", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cpu")
-    args = parser.parse_args()
-    if args.epochs < 1:
-        parser.error("--epochs must be positive")
-    result = compare(args.prepared, args.waveform_run, args.epochs, args.seed, select_device(args.device))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

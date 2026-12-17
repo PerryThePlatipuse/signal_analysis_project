@@ -1,11 +1,8 @@
 """Controlled comparisons of angular loss, noise augmentation and SSL."""
 
-import argparse
 import copy
-import json
 import math
 from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -13,7 +10,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from ecg.augment import augment_training, perturb, query_rng
-from ecg.neural import ECGEncoder, collate, encode_signals, select_device
+from ecg.neural import ECGEncoder, collate, encode_signals
 from ecg.preprocess import SAMPLE_RATE, load_prepared
 from ecg.splits import indices
 from ecg.study_metrics import gallery_scores, protocol_scores, score_summary, threshold_for
@@ -228,23 +225,3 @@ def report_variants(prepared, mode, epochs, seed, device):
         results[name] = row
     return {"seed": seed, "epochs": epochs, "training_records": len(data), "training_people": classes,
             "device": str(device), "results": results}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("mode", choices=("loss", "ssl", "augment"))
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cpu")
-    args = parser.parse_args()
-    if args.epochs < 1:
-        parser.error("--epochs must be positive")
-    result = report_variants(args.prepared, args.mode, args.epochs, args.seed, select_device(args.device))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

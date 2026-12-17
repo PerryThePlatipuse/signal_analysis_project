@@ -95,6 +95,19 @@ def write_splits(path: Path, seed: int) -> None:
     (path / "split_seed.json").write_text(json.dumps({"seed": seed}) + "\n")
 
 
+def stage_split(source: Path, destination: Path, seed: int) -> Path:
+    destination.mkdir(parents=True, exist_ok=True)
+    for filename in ("records.csv", "signals.npz"):
+        original = (source / filename).resolve(strict=True)
+        link = destination / filename
+        if not link.is_symlink() and not link.exists():
+            link.symlink_to(original)
+        if link.resolve() != original:
+            raise ValueError(f"{link} already points to different prepared data")
+    write_splits(destination, seed)
+    return destination
+
+
 def indices(path: Path, protocol: str, rows: list[dict], subset: str) -> list[int]:
     split = read_csv(path / f"{protocol}.csv")
     validate_split(split, protocol)

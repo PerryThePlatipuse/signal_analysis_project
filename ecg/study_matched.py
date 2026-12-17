@@ -1,13 +1,10 @@
 """Compare known and unseen encoders with the same gallery and training budget."""
 
-import argparse
-import json
-from pathlib import Path
 
 import numpy as np
 
 from ecg.classical import features
-from ecg.neural import encode_signals, select_device
+from ecg.neural import encode_signals
 from ecg.preprocess import load_prepared
 from ecg.splits import indices
 from ecg.study_features import fit_projection
@@ -46,20 +43,3 @@ def audit(prepared, epochs, seed, device):
                            for method, vectors in values.items()}
     return {"training_people": len(original_train), "training_records_per_person": 1,
             "shared_training_people": len(shared), "epochs": epochs, "seed": seed, "results": results}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cpu")
-    args = parser.parse_args()
-    if args.epochs < 1:
-        parser.error("--epochs must be positive")
-    print(json.dumps(audit(args.prepared, args.epochs, args.seed, select_device(args.device)),
-                     indent=2, allow_nan=False))
-
-
-if __name__ == "__main__":
-    main()

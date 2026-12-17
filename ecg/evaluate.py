@@ -149,13 +149,13 @@ def assess(records, queries, people, scores, negatives, seed):
 
 def evaluate(path: Path, protocol: str, method: str, output: Path, run: Path | None,
              negatives: int, seed: int, max_participants: int | None,
-             query_noise: str | None = None, noise_rms: float | None = None) -> None:
+             query_noise: str | None = None, noise_rms: float | None = None) -> dict:
     if negatives < 1 or (max_participants is not None and max_participants < 2):
         raise ValueError("Use at least one negative and at least two gallery participants")
     if (method in ("pca", "cnn")) != (run is not None):
-        raise ValueError("Pass --model-run for pca/cnn only")
+        raise ValueError("PCA and CNN evaluation require a fitted model directory")
     if (query_noise is None) != (noise_rms is None):
-        raise ValueError("Pass --query-noise and --noise-rms together")
+        raise ValueError("Set both the noise type and its RMS level")
     if query_noise is not None and (method not in ("pca", "cnn") or query_noise not in NOISE_TYPES
                                     or not np.isfinite(noise_rms) or noise_rms <= 0):
         raise ValueError("Query noise requires pca/cnn, a supported noise type and a positive finite RMS")
@@ -208,4 +208,4 @@ def evaluate(path: Path, protocol: str, method: str, output: Path, run: Path | N
         write_csv(output / f"{stage}_identification.csv", predictions)
         write_csv(output / f"{stage}_pairs.csv", pairs)
     (output / "metrics.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
-    print(json.dumps(summary, indent=2))
+    return summary

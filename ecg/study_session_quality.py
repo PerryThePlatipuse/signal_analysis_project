@@ -1,16 +1,14 @@
 """Compare AAM, noise, window pooling and cross-session training and enrollment."""
 
-import argparse
 import hashlib
 import json
 from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from ecg.augment import perturb, query_rng
-from ecg.neural import encode_signals, pool_window_embeddings, select_device
+from ecg.neural import encode_signals, pool_window_embeddings
 from ecg.preprocess import load_prepared, write_csv
 from ecg.splits import indices
 from ecg.study_features import window_inputs
@@ -151,22 +149,3 @@ def run(prepared, out, epochs, seed, device):
                       for kind, (items, limits) in noise_windows.items()})
 
     (out / "metrics.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cpu")
-    args = parser.parse_args()
-    if args.epochs < 1:
-        parser.error("--epochs must be positive")
-    if args.out.exists():
-        parser.error("--out must be a new directory")
-    run(args.prepared, args.out, args.epochs, args.seed, select_device(args.device))
-
-
-if __name__ == "__main__":
-    main()

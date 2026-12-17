@@ -1,7 +1,5 @@
 """Transfer a frozen encoder across datasets or from PTB-XL Lead I to Lead II."""
 
-import argparse
-import json
 from pathlib import Path
 
 from ecg.classical import encode_pca
@@ -76,18 +74,3 @@ def audit(source, benchmark, target, lead_root):
             target_pairs = protocol_scores(target, destination, encoded)
         results[method] = compare_thresholds(source_val, target_pairs)
     return results
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    parser.add_argument("source_runs", type=Path, help="directory with fitted pca and cnn")
-    parser.add_argument("target", type=Path)
-    parser.add_argument("--ptb-xl-raw", type=Path)
-    args = parser.parse_args()
-    print(json.dumps(audit(args.source, args.source_runs, args.target, args.ptb_xl_raw),
-                     indent=2, allow_nan=False))
-
-
-if __name__ == "__main__":
-    main()

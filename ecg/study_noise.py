@@ -1,8 +1,5 @@
 """Compare raw and post-filter stress on fixed Heartprint validation and test cohorts."""
 
-import argparse
-import json
-from pathlib import Path
 
 import numpy as np
 from scipy.signal import sosfiltfilt
@@ -92,19 +89,3 @@ def audit(prepared, raw_root, benchmark, augmented):
         results[name] = {"threshold": threshold, "clean": score_summary(scores, genuine, threshold),
                          "quality_tertiles": quality, "conditions": noise_results}
     return results
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("raw", type=Path)
-    parser.add_argument("benchmark", type=Path)
-    parser.add_argument("augmented_run", type=Path)
-    args = parser.parse_args()
-    dataset = read_csv(args.prepared / "records.csv")[0]["dataset"]
-    analyze = annotated_noise if dataset == "ptb-xl" else audit
-    print(json.dumps(analyze(args.prepared, args.raw, args.benchmark, args.augmented_run), indent=2, allow_nan=False))
-
-
-if __name__ == "__main__":
-    main()

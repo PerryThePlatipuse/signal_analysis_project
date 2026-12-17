@@ -1,8 +1,6 @@
 """Handcrafted ablations and frozen CNN window representations."""
 
-import argparse
 import json
-from pathlib import Path
 
 import numpy as np
 from scipy.fft import dct
@@ -93,18 +91,3 @@ def audit(prepared, run, output):
             vectors = window_embedding(records, waveforms, manifest, run, metadata, kind, output)
             results[f"cnn_{kind}"] = all_pairs(prepared, records, vectors, 0.01)
     return results
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prepared", type=Path)
-    parser.add_argument("--cnn-run", type=Path)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    result = audit(args.prepared, args.cnn_run, args.out)
-    (args.out / "metrics.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-
-
-if __name__ == "__main__":
-    main()

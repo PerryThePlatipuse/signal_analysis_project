@@ -1,11 +1,9 @@
 """Buffer serial ECG samples, score a local recording, or replay a public benchmark."""
 
-import argparse
 import json
 import os
 import select
 import time
-from pathlib import Path
 
 import numpy as np
 
@@ -197,58 +195,3 @@ def replay(prepared, run, target_far):
     return {"threshold": threshold, "test_summary": score_summary(scores, genuine, threshold), "examples": [
         example(query, claim, "genuine example"), example(other_query, false_claim, "impostor example"), quality,
     ]}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    capture = commands.add_parser("capture")
-    capture.add_argument("out", type=Path)
-    capture.add_argument("--port", required=True)
-    capture.add_argument("--baud", type=int, default=115200)
-    capture.add_argument("--seconds", type=float, default=15)
-    for name in ("calibrate", "score"):
-        command = commands.add_parser(name)
-        command.add_argument("gallery", type=Path)
-        command.add_argument("query", type=Path)
-        command.add_argument("--model-run", type=Path, required=True)
-        command.add_argument("--rate", type=int, default=250)
-        if name == "score":
-            command.add_argument("--claim", required=True)
-            command.add_argument("--threshold", type=float, required=True)
-            command.add_argument("--plot", type=Path, help="optionally save the local trial waveform")
-        else:
-            command.add_argument("--target-far", type=float, default=0.01)
-    capture.add_argument("--rate", type=int, default=250)
-    playback = commands.add_parser("replay")
-    playback.add_argument("prepared", type=Path)
-    playback.add_argument("--model-run", type=Path, required=True)
-    playback.add_argument("--target-far", type=float, default=0.01)
-    args = parser.parse_args()
-    if hasattr(args, "rate") and args.rate < 100:
-        parser.error("--rate must be at least 100 Hz")
-    if hasattr(args, "target_far") and not 0 < args.target_far < 1:
-        parser.error("--target-far must be between 0 and 1")
-    if args.command == "capture":
-        if not np.isfinite(args.seconds) or args.seconds < 3:
-            parser.error("--seconds must be finite and at least three")
-        if args.out.exists():
-            parser.error("Capture output already exists")
-        values = serial_samples(args.port, args.baud, round(args.rate * args.seconds), args.seconds + 10)
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("x") as stream:
-            np.savetxt(stream, values, fmt="%.9g")
-        result = {"samples": len(values), "nominal_rate_hz": args.rate}
-    elif args.command == "calibrate":
-        result = calibration(args.gallery, args.query, args.rate, args.model_run, args.target_far)
-    elif args.command == "score":
-        if not np.isfinite(args.threshold):
-            parser.error("--threshold must be finite")
-        result = score_trial(args.gallery, args.query, args.claim, args.rate, args.model_run, args.threshold, args.plot)
-    else:
-        result = replay(args.prepared, args.model_run, args.target_far)
-    print(json.dumps(result, indent=2, allow_nan=False))
-
-
-if __name__ == "__main__":
-    main()
